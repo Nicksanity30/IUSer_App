@@ -3,14 +3,17 @@ import traceback
 
 try:
     from PyQt6.QtWidgets import QApplication
-    # Importamos tu archivo de la ventana principal
+    from PyQt6.QtGui import QIcon
     import main_window
 
     if __name__ == "__main__":
         print("Iniciando aplicación IUSer...")
         app = QApplication(sys.argv)
         
-        # Instanciamos la clase que está en main_window.py
+        # Opcional: Establecer el logo a nivel global de la aplicación
+        app.setWindowIcon(QIcon("assets/logo.png"))
+        
+        # Instanciamos la clase de la ventana principal
         window = main_window.MainWindow()
         window.show()
         
@@ -21,5 +24,5 @@ except Exception as e:
     print("\n" + "="*40)
     print("¡CRASH DETECTADO!")
     print("="*40)
-    traceback.print_exc()  # Esto nos dirá exactamente en qué línea falló
+    traceback.print_exc()
     input("\nPresiona la tecla ENTER para cerrar esta ventana...")
