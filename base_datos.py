@@ -14,10 +14,18 @@ import sqlite3
 import shutil
 from datetime import datetime
 
-CARPETA_ACTUAL = os.path.dirname(os.path.abspath(__file__))
-RUTA_DB = os.path.join(CARPETA_ACTUAL, "iuser_database.db")
-CARPETA_BACKUPS = os.path.join(CARPETA_ACTUAL, "backups")
+import rutas
+
+RUTA_DB = rutas.RUTA_DB                  # %APPDATA%\IUSer\iuser_database.db
+CARPETA_BACKUPS = rutas.CARPETA_BACKUPS
 BACKUPS_A_CONSERVAR = 15
+
+# Versiones anteriores guardaban la base al lado del código. Si existe y todavía no hay
+# base nueva, se copia (no se mueve: la original queda como respaldo).
+_RUTA_DB_VIEJA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "iuser_database.db")
+if os.path.exists(_RUTA_DB_VIEJA) and not os.path.exists(RUTA_DB) \
+        and os.path.abspath(_RUTA_DB_VIEJA) != os.path.abspath(RUTA_DB):
+    shutil.copy2(_RUTA_DB_VIEJA, RUTA_DB)
 
 
 def conectar():
@@ -121,9 +129,15 @@ def _migracion_1_estructura_inicial(conn):
     conn.execute("CREATE INDEX IF NOT EXISTS idx_tareas_exp ON tareas(id_exp)")
 
 
+def _migracion_2_escritos_word(conn):
+    """Los movimientos pueden apuntar a un archivo .docx guardado en la carpeta del expediente."""
+    _agregar_columna(conn, "movimientos", "archivo", "TEXT")
+
+
 MIGRACIONES = [
     _migracion_1_estructura_inicial,
-    # _migracion_2_lo_que_sigue,
+    _migracion_2_escritos_word,
+    # _migracion_3_lo_que_sigue,
 ]
 
 
@@ -206,6 +220,48 @@ def obtener_perfil():
     if not fila:
         return dict.fromkeys(claves, "") | {"usar_membrete": 1, "posicion": "Derecha"}
     return {k: (v if v is not None else "") for k, v in zip(claves, fila)}
+
+
+def obtener_contexto(id_exp=None):
+    """Variables disponibles para las plantillas (HTML y Word): datos del expediente + perfil."""
+    ctx = {"fecha_hoy": datetime.now().strftime("%d/%m/%Y")}
+    if id_exp:
+        conn = conectar()
+        try:
+            fila = conn.execute(
+                "SELECT caratula, nro_exp, juzgado, responsable, act_nom, act_cuit, act_dom, "
+                "dem_nom, dem_cuit, dem_dom, monto_reclamo, fecha_inicio FROM expedientes WHERE id=?",
+                (id_exp,)).fetchone()
+        finally:
+            conn.close()
+        if fila:
+            claves = ["caratula", "nro_exp", "juzgado", "responsable", "actor", "actor_cuit", "actor_domicilio",
+                      "demandado", "demandado_cuit", "demandado_domicilio", "monto_reclamo", "fecha_inicio"]
+            ctx.update({k: str(v).strip() for k, v in zip(claves, fila) if v and str(v).strip()})
+            # El juzgado se guarda como "LOCALIDAD | FUERO | JUZGADO"; para los escritos
+            # conviene tener el nombre del juzgado y la localidad por separado.
+            if ctx.get("juzgado"):
+                partes = [x.strip() for x in ctx["juzgado"].split("|") if x.strip()]
+                ctx["juzgado_nombre"] = partes[-1]
+                if len(partes) > 1:
+                    ctx["juzgado_localidad"] = partes[0]
+    perfil = obtener_perfil()
+    for clave in ("nombre", "matricula", "telefono", "email", "domicilio"):
+        if perfil.get(clave):
+            ctx[f"abogado_{clave}"] = perfil[clave]
+    return ctx
+
+
+def registrar_escrito_word(id_exp, titulo, ruta_archivo, origen="Actor/a"):
+    ahora = datetime.now()
+    conn = conectar()
+    try:
+        conn.execute("INSERT INTO movimientos (id_exp, fecha, hora, titulo, contenido, origen, archivo) "
+                     "VALUES (?, ?, ?, ?, '', ?, ?)",
+                     (id_exp, ahora.strftime("%d/%m/%Y"), ahora.strftime("%H:%M"), titulo, origen, ruta_archivo))
+        conn.commit()
+    finally:
+        conn.close()
 
 
 iniciar_db()

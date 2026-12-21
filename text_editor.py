@@ -12,6 +12,8 @@ from PyQt6.QtGui import QPageLayout, QPageSize, QShortcut, QKeySequence
 import html as html_lib
 
 import base_datos
+import estilos
+import rutas
 from datetime import datetime
 
 # IMPORTAMOS TUS PLANTILLAS
@@ -55,19 +57,17 @@ class EditorProfesional(QMainWindow):
         self.cmb_origen = QComboBox(); self.cmb_origen.addItems(["Juzgado", "Actor/a", "Demandado/a", "Otros"])
         self.ent_titulo = QLineEdit("Título del Escrito")
         
-        btn_guardar = QPushButton("💾 GUARDAR")
-        btn_guardar.setStyleSheet("background-color: #0078d7; color: white; font-weight: bold; padding: 8px; border-radius: 3px;")
+        btn_guardar = QPushButton("Guardar")
+        estilos.variante(btn_guardar, "primario")
         btn_guardar.clicked.connect(self.guardar_mov)
 
         # RECUPERAMOS LOS BOTONES
-        self.btn_plantillas = QPushButton("📄 Plantillas")
-        self.btn_importar = QPushButton("📥 Importar")
-        self.btn_pdf = QPushButton("📕 Generar PDF")
+        self.btn_plantillas = QPushButton("Plantillas")
+        self.btn_importar = QPushButton("Importar")
+        self.btn_pdf = QPushButton("Generar PDF")
         
         estilo_gris = "background-color: #e0e0e0; color: #333; font-weight: bold; padding: 8px; border: 1px solid #ccc; border-radius: 3px;"
-        self.btn_plantillas.setStyleSheet(estilo_gris)
-        self.btn_importar.setStyleSheet(estilo_gris)
-        self.btn_pdf.setStyleSheet("background-color: #ffcdd2; color: #b71c1c; font-weight: bold; padding: 8px; border: 1px solid #ef9a9a; border-radius: 3px;")
+        estilos.variante(self.btn_pdf, "suave")
         
         self.btn_plantillas.clicked.connect(self.abrir_buscador_plantillas)
         self.btn_importar.clicked.connect(self.importar_archivo)
@@ -92,7 +92,7 @@ class EditorProfesional(QMainWindow):
         ajustes.setAttribute(QWebEngineSettings.WebAttribute.JavascriptEnabled, True)
 
         ruta_base = os.path.dirname(os.path.abspath(__file__))
-        ruta_html = os.path.join(ruta_base, "assets", "editor.html").replace('\\', '/')
+        ruta_html = os.path.join(rutas.ASSETS, "editor.html")
         
         if not os.path.exists(ruta_html):
             QMessageBox.critical(self, "Error Fatal", f"No se encontró el archivo:\n{ruta_html}")
@@ -228,11 +228,15 @@ class EditorProfesional(QMainWindow):
         self.web_view.page().runJavaScript("getEditorHtml();", lambda html: self._generar_pdf(ruta, html or ""))
 
     def _generar_pdf(self, ruta, contenido):
-        documento = armar_html_impresion(contenido, base_datos.obtener_perfil())
+        documento = armar_html_impresion(contenido, base_datos.obtener_perfil(),
+                                         QUrl.fromLocalFile(os.path.join(rutas.ASSETS, "quill", "quill.snow.css")).toString())
 
         # Página invisible: imprime solo la hoja (sin barra de herramientas ni fondo gris)
         self._pagina_pdf = QWebEnginePage(self)
-        ruta_assets = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets") + os.sep
+        # El archivo temporal va a la carpeta temporal de Windows: instalado, la carpeta del
+        # programa es de solo lectura.
+        import tempfile
+        ruta_tmp_dir = tempfile.gettempdir()
 
         def al_cargar(ok):
             if not ok:
@@ -254,7 +258,7 @@ class EditorProfesional(QMainWindow):
 
         # Se usa un archivo temporal y no setHtml(), porque setHtml falla con más de 2 MB
         # (pasa fácil si el escrito tiene imágenes pegadas)
-        ruta_tmp = os.path.join(ruta_assets, "_impresion_tmp.html")
+        ruta_tmp = os.path.join(ruta_tmp_dir, f"iuser_impresion_{os.getpid()}.html")
         with open(ruta_tmp, "w", encoding="utf-8") as f:
             f.write(documento)
 
@@ -268,7 +272,7 @@ class EditorProfesional(QMainWindow):
         self._pagina_pdf.setUrl(QUrl.fromLocalFile(ruta_tmp))
 
 
-def armar_html_impresion(contenido, perfil):
+def armar_html_impresion(contenido, perfil, url_css="quill/quill.snow.css"):
     """Arma la hoja final: membrete (si está activado en el perfil) + el escrito con los estilos de Quill."""
     membrete = ""
     if perfil.get("usar_membrete") and perfil.get("nombre"):
@@ -282,7 +286,7 @@ def armar_html_impresion(contenido, perfil):
         membrete = f"<div class='membrete' style='text-align:{alineacion}'>{''.join(lineas)}</div>"
 
     return f"""<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
-<link href="quill/quill.snow.css" rel="stylesheet">
+<link href="{url_css}" rel="stylesheet">
 <style>
   html, body {{ margin: 0; padding: 0; background: white; }}
   .ql-editor {{ padding: 0; height: auto; overflow: visible; font-family: Arial, sans-serif;

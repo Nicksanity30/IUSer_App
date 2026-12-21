@@ -6,13 +6,13 @@ from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QPushButton,
 from PyQt6.QtCore import Qt, QDate, QTime
 from PyQt6.QtGui import QFont, QTextCharFormat, QColor, QShortcut, QKeySequence
 import base_datos
+import estilos
 
 class VentanaAgenda(QWidget):
     def __init__(self, callback_abrir_carpeta=None):
         super().__init__()
         self.setWindowTitle("Mi Agenda Profesional - IUSer")
         self.resize(1100, 750)
-        self.setStyleSheet("background-color: #f8f9fa;")
         
         self.callback_abrir_carpeta = callback_abrir_carpeta
         self.id_tarea_editando = None
@@ -31,36 +31,31 @@ class VentanaAgenda(QWidget):
         self.calendario = QCalendarWidget()
         self.calendario.setGridVisible(True)
         self.calendario.setToolTip("Haga clic en un día para filtrar las tareas de esa fecha específica.")
-        self.calendario.setStyleSheet("background-color: white; selection-background-color: #1976d2;")
         self.calendario.clicked.connect(self.filtrar_por_dia)
         self.calendario.selectionChanged.connect(self.sincronizar_fecha_inputs)
         panel_izq.addWidget(self.calendario)
 
         lbl_add = QLabel("Nueva Tarea:")
-        lbl_add.setFont(QFont("Arial", 10, QFont.Weight.Bold))
+        estilos.rol(lbl_add, "titulo")
         panel_izq.addWidget(lbl_add)
 
         self.combo_exp = QComboBox()
         self.combo_exp.setToolTip("Vincule esta tarea a un expediente (Opcional).")
-        self.combo_exp.setStyleSheet("background-color: white; padding: 4px;")
         self.cargar_expedientes_combo()
         panel_izq.addWidget(self.combo_exp)
 
         self.txt_desc = QTextEdit()
         self.txt_desc.setFixedHeight(80)
         self.txt_desc.setToolTip("Escriba el detalle de la tarea.")
-        self.txt_desc.setStyleSheet("background-color: white; border: 1px solid #ccc;")
         panel_izq.addWidget(self.txt_desc)
 
         f_fecha_hora = QHBoxLayout()
         self.dt_fecha = QDateEdit(QDate.currentDate())
         self.dt_fecha.setCalendarPopup(True)
         self.dt_fecha.setToolTip("Modifique la fecha de la tarea.")
-        self.dt_fecha.setStyleSheet("background-color: white; padding: 5px;")
         
         self.tm_hora = QTimeEdit(QTime(0, 0)) 
         self.tm_hora.setToolTip("Modifique la hora de vencimiento/alerta.")
-        self.tm_hora.setStyleSheet("background-color: white; padding: 5px;")
         
         f_fecha_hora.addWidget(QLabel("<b>Fecha:</b>"))
         f_fecha_hora.addWidget(self.dt_fecha)
@@ -68,9 +63,9 @@ class VentanaAgenda(QWidget):
         f_fecha_hora.addWidget(self.tm_hora)
         panel_izq.addLayout(f_fecha_hora)
 
-        self.btn_guardar = QPushButton("➕ GUARDAR TAREA")
+        self.btn_guardar = QPushButton("Guardar tarea")
         self.btn_guardar.setToolTip("Guarda la tarea (Atajo: Presione Enter).")
-        self.btn_guardar.setStyleSheet("QPushButton { background-color: #0078d7; color: white; font-weight: bold; padding: 10px; border-radius: 4px; } QPushButton:hover { background-color: #005a9e; }")
+        estilos.variante(self.btn_guardar, "primario")
         self.btn_guardar.clicked.connect(self.guardar_tarea)
         panel_izq.addWidget(self.btn_guardar)
 
@@ -79,10 +74,9 @@ class VentanaAgenda(QWidget):
         panel_der = QVBoxLayout()
         f_header_der = QHBoxLayout()
         self.lbl_filtro = QLabel("Mostrando TODAS las tareas")
-        self.lbl_filtro.setFont(QFont("Arial", 10, QFont.Weight.Bold))
+        estilos.rol(self.lbl_filtro, "titulo")
         btn_todas = QPushButton("Ver Todas")
         btn_todas.setToolTip("Limpia el filtro del calendario y muestra todas las tareas.")
-        btn_todas.setStyleSheet("background-color: white; border: 1px solid #ccc; padding: 4px;")
         btn_todas.clicked.connect(self.quitar_filtro)
         
         f_header_der.addWidget(self.lbl_filtro)
@@ -91,23 +85,21 @@ class VentanaAgenda(QWidget):
         panel_der.addLayout(f_header_der)
 
         self.f_info = QFrame()
-        self.f_info.setStyleSheet("background-color: white; border: 2px solid #333; border-radius: 4px;")
+        self.f_info.setObjectName("tarjeta")
         l_info = QVBoxLayout(self.f_info)
         
         self.lbl_info_caratula = QLabel("SELECCIONE UNA TAREA...")
-        self.lbl_info_caratula.setFont(QFont("Arial", 11, QFont.Weight.Bold))
-        self.lbl_info_caratula.setStyleSheet("color: #d32f2f; border: none;")
+        self.lbl_info_caratula.setWordWrap(True)
+        estilos.rol(self.lbl_info_caratula, "titulo")
         self.lbl_info_caratula.setAlignment(Qt.AlignmentFlag.AlignCenter)
         l_info.addWidget(self.lbl_info_caratula)
 
         f_info_bot = QHBoxLayout()
         self.lbl_info_nro = QLabel("Nro: -")
-        self.lbl_info_nro.setFont(QFont("Arial", 10, QFont.Weight.Bold))
-        self.lbl_info_nro.setStyleSheet("color: #d32f2f; border: none;")
+        estilos.rol(self.lbl_info_nro, "subtitulo")
         
-        self.btn_ir_carpeta = QPushButton("IR A LA CARPETA")
+        self.btn_ir_carpeta = QPushButton("Ir a la carpeta")
         self.btn_ir_carpeta.setToolTip("Abre la carpeta del expediente vinculado a esta tarea.")
-        self.btn_ir_carpeta.setStyleSheet("QPushButton { background-color: white; color: black; font-weight: bold; border: 2px solid black; padding: 6px; } QPushButton:hover { background-color: #f0f0f0; }")
         self.btn_ir_carpeta.setEnabled(False)
         self.btn_ir_carpeta.clicked.connect(self.abrir_carpeta_desde_tarea)
         
@@ -124,24 +116,22 @@ class VentanaAgenda(QWidget):
         self.tree.setColumnWidth(0, 90)
         self.tree.setColumnWidth(1, 60)
         self.tree.setToolTip("Haga clic en una tarea para ver sus acciones u opciones de expediente.")
-        self.tree.setStyleSheet("background-color: white; border: 1px solid #ccc;")
         self.tree.itemSelectionChanged.connect(self.tarea_seleccionada)
         panel_der.addWidget(self.tree)
 
         f_botones = QHBoxLayout()
-        btn_edit = QPushButton("✏️ Editar")
+        btn_edit = QPushButton("Editar")
         btn_edit.setToolTip("Sube la tarea seleccionada al panel de la izquierda para editarla.")
-        btn_edit.setStyleSheet("background-color: white; border: 1px solid #ccc; padding: 8px; color: #d32f2f; font-weight: bold;")
         btn_edit.clicked.connect(self.cargar_para_editar)
         
-        btn_comp = QPushButton("✔️ Completar")
+        btn_comp = QPushButton("Marcar cumplida")
         btn_comp.setToolTip("Marca la tarea como finalizada (cambia de color).")
-        btn_comp.setStyleSheet("background-color: #eaf2e3; border: 1px solid #c8e6c9; padding: 8px; color: #2e7d32; font-weight: bold;")
+        estilos.variante(btn_comp, "exito")
         btn_comp.clicked.connect(self.completar_tarea)
         
-        btn_borrar = QPushButton("🗑️ Borrar")
+        btn_borrar = QPushButton("Borrar")
         btn_borrar.setToolTip("Elimina la tarea definitivamente.")
-        btn_borrar.setStyleSheet("background-color: #fce4e4; border: 1px solid #ffcdd2; padding: 8px; color: #c62828; font-weight: bold;")
+        estilos.variante(btn_borrar, "peligro")
         btn_borrar.clicked.connect(self.borrar_tarea)
         
         f_botones.addWidget(btn_edit)
@@ -183,7 +173,7 @@ class VentanaAgenda(QWidget):
     def resaltar_calendario(self):
         self.calendario.setDateTextFormat(QDate(), QTextCharFormat())
         conn = base_datos.conectar(); tareas = conn.execute("SELECT fecha FROM tareas WHERE completada = 0").fetchall(); conn.close()
-        formato = QTextCharFormat(); formato.setBackground(QColor("#ffcc80")); formato.setFontWeight(QFont.Weight.Bold)
+        formato = QTextCharFormat(); formato.setBackground(QColor(estilos.DIA_CON_TAREAS)); formato.setFontWeight(QFont.Weight.Bold)
         for t in tareas:
             try: p = t[0].split("/"); qdate = QDate(int(p[2]), int(p[1]), int(p[0])); self.calendario.setDateTextFormat(qdate, formato)
             except: pass
@@ -209,8 +199,8 @@ class VentanaAgenda(QWidget):
         if self.id_tarea_editando:
             conn.execute("UPDATE tareas SET fecha=?, hora=?, descripcion=?, id_exp=? WHERE id=?", (fecha_str, hora_str, desc, id_exp, self.id_tarea_editando))
             self.id_tarea_editando = None
-            self.btn_guardar.setText("➕ GUARDAR TAREA")
-            self.btn_guardar.setStyleSheet("QPushButton { background-color: #0078d7; color: white; font-weight: bold; padding: 10px; border-radius: 4px; } QPushButton:hover { background-color: #005a9e; }")
+            self.btn_guardar.setText("Guardar tarea")
+            estilos.variante(self.btn_guardar, "primario")
         else:
             conn.execute("INSERT INTO tareas (fecha, hora, descripcion, completada, id_exp) VALUES (?, ?, ?, 0, ?)", (fecha_str, hora_str, desc, id_exp))
             
@@ -233,7 +223,7 @@ class VentanaAgenda(QWidget):
                 for text, id_val in self.lista_exp.items():
                     if id_val == tarea[3]: self.combo_exp.setCurrentText(text); break
             self.btn_guardar.setText("🔄 GUARDAR CAMBIOS")
-            self.btn_guardar.setStyleSheet("background-color: #f57c00; color: white; font-weight: bold; padding: 10px; border-radius: 4px;")
+            estilos.variante(self.btn_guardar, "alerta")
 
     def tarea_seleccionada(self):
         item = self.tree.currentItem()
@@ -278,7 +268,7 @@ class VentanaAgenda(QWidget):
         for fila in res:
             item = QTreeWidgetItem([fila[1], fila[2], fila[3], str(fila[0]), str(fila[5])])
             if fila[4] == 1: 
-                for col in range(3): item.setBackground(col, QColor("#eaf2e3")); item.setForeground(col, QColor("#7a8b75"))
+                for col in range(3): item.setBackground(col, QColor(estilos.CUMPLIDA_FONDO)); item.setForeground(col, QColor(estilos.CUMPLIDA_TEXTO))
             self.tree.addTopLevelItem(item)
         conn.close()
         self.resaltar_calendario()

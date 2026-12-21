@@ -1,3 +1,44 @@
+# Cambios — versión 0.3 beta (21/12/2026): nueva estética
+
+- Nuevo `estilos.py`: paleta C (celeste y gris perla) y una hoja de estilos global para todo el programa. Las ventanas ya no tienen colores escritos a mano: marcan el rol del control (`estilos.variante(boton, "primario")`, `estilos.rol(label, "titulo")`, `setObjectName("tarjeta")`).
+- Base "Fusion" de Qt: el mismo aspecto moderno en Windows 10 y 11.
+- Botones planos con esquinas redondeadas y hover. Una sola acción principal (azul) por pantalla; el resto queda en celeste o blanco. Rojo suave solo para borrar.
+- Panel lateral celeste, calendario en tarjeta blanca con anillado en la paleta, notas del día en tono arena tipo post-it.
+- Grillas con filas alternadas suaves, encabezados grises livianos, selección celeste, columna de carátula que se estira con la ventana.
+- Pestañas tipo fichero con borde superior azul en la activa.
+- Textos de botones en minúscula y sin emojis decorativos.
+- Agenda: cumplidas en verde muy clarito tono crema; días con tareas en arena.
+- Se quitaron las sombras grandes de la grilla y del post-it (además hacían lenta la ventana).
+- El editor de escritos usa los mismos tonos.
+
+# Cambios — versión 0.2 beta (20/12/2026, segunda tanda)
+
+## Datos fuera de la carpeta del programa (necesario para instalarlo)
+- Nuevo `rutas.py` centraliza todas las ubicaciones:
+  - `%APPDATA%\IUSer\` → base de datos, `backups\` y `logs\` (internos).
+  - `Documentos\IUSer\Expedientes\` → una carpeta por expediente con sus escritos Word.
+  - `Documentos\IUSer\Plantillas Word\` → modelos editables desde Word.
+- Si encuentra la base vieja al lado del código, la **copia** a la ubicación nueva la primera vez (la original queda como respaldo).
+- Para pruebas se pueden cambiar con las variables de entorno `IUSER_DATOS` e `IUSER_DOCUMENTOS`.
+
+## Registro de errores
+- `main.py` guarda todo en `%APPDATA%\IUSer\logs\iuser.log` y muestra los errores en una ventana con el detalle (en un .exe no hay consola).
+- Ya no espera un Enter para cerrarse.
+
+## Escritos en Word
+- Botón **📝 NUEVO ESCRITO WORD** en la carpeta del expediente:
+  - Elegís la plantilla y se muestra qué variables usa y cuáles no tienen dato cargado.
+  - Genera el `.docx` en la carpeta del expediente, lo registra como movimiento y lo abre en Word/LibreOffice.
+- Enter genera y Esc cancela; todos los controles tienen descripción al pasar el mouse.
+- Doble clic en un movimiento 📝 abre el Word; borrar el movimiento no borra el archivo.
+- Botón **📂 CARPETA** abre la carpeta del expediente en el Explorador.
+- Menú *Herramientas* → abrir carpetas de Plantillas Word, Expedientes y Copias de seguridad.
+- `generador_docx.py` reemplaza `/// variables ///` respetando el formato (negrita, fuente), aunque Word haya partido la variable en pedazos. También funciona en tablas, encabezados y pies de página.
+- Nuevas variables: `juzgado_nombre` y `juzgado_localidad`, que separan "NEUQUÉN | FUERO | JUZGADO".
+- Dos plantillas de fábrica armadas con tus modelos. En "Solicita secuestro" se corrigió "capitalde" y la numeración repetida (II, II, III → II, III, IV).
+- Migración 2: columna `archivo` en movimientos.
+- El PDF del editor interno usa la carpeta temporal (la del programa es de solo lectura instalado).
+
 # Cambios — revisión del 20/12/2026
 
 ## Errores corregidos

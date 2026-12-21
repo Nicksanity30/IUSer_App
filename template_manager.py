@@ -1,4 +1,5 @@
 import base_datos
+import estilos
 from PyQt6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QListWidget, 
                              QPushButton, QLabel, QMessageBox, QLineEdit, QTextEdit,
                              QListWidgetItem)
@@ -28,10 +29,10 @@ class GestorPlantillas(QDialog):
         panel_izq.addWidget(self.lista_plantillas)
 
         botones_lista = QHBoxLayout()
-        btn_nueva = QPushButton("➕ Nueva")
+        btn_nueva = QPushButton("Nueva")
         btn_nueva.clicked.connect(self.limpiar_editor)
-        btn_eliminar = QPushButton("🗑️ Eliminar")
-        btn_eliminar.setStyleSheet("color: #d32f2f;")
+        btn_eliminar = QPushButton("Eliminar")
+        estilos.variante(btn_eliminar, "peligro")
         btn_eliminar.clicked.connect(self.eliminar_plantilla)
         
         botones_lista.addWidget(btn_nueva)
@@ -47,21 +48,21 @@ class GestorPlantillas(QDialog):
         panel_der.addWidget(self.ent_nombre)
 
         self.ent_contenido = QTextEdit()
-        self.ent_contenido.setPlaceholderText("Escriba aquí el modelo usando las variables:\n/// caratula ///\n/// nro_exp ///\n/// juzgado ///\n/// actor ///\n/// demandado ///\n/// fecha_hoy ///\n/// abogado_nombre ///\n/// abogado_matricula ///")
+        self.ent_contenido.setPlaceholderText("Escriba aquí el modelo usando las variables:\n/// caratula ///\n/// nro_exp ///\n/// juzgado ///\n/// juzgado_nombre ///\n/// actor ///\n/// demandado ///\n/// fecha_hoy ///\n/// abogado_nombre ///\n/// abogado_matricula ///")
         panel_der.addWidget(QLabel("Contenido del Escrito:"))
         panel_der.addWidget(self.ent_contenido)
 
         botones_editor = QHBoxLayout()
-        btn_guardar = QPushButton("💾 Guardar Plantilla")
-        btn_guardar.setStyleSheet("background-color: #1976d2; color: white; font-weight: bold; padding: 8px; border-radius: 3px;")
+        btn_guardar = QPushButton("Guardar plantilla")
+        estilos.variante(btn_guardar, "suave")
         btn_guardar.clicked.connect(self.guardar_plantilla)
         botones_editor.addStretch()
         botones_editor.addWidget(btn_guardar)
 
         # Botón Insertar (Solo aparece si estamos dentro de un expediente)
         if self.editor_proxy:
-            btn_insertar = QPushButton("🚀 Insertar en Escrito")
-            btn_insertar.setStyleSheet("background-color: #2e7d32; color: white; font-weight: bold; padding: 8px; border-radius: 3px;")
+            btn_insertar = QPushButton("Insertar en el escrito")
+            estilos.variante(btn_insertar, "primario")
             btn_insertar.clicked.connect(self.procesar_y_enviar)
             botones_editor.addWidget(btn_insertar)
 
@@ -178,26 +179,7 @@ _entorno = Environment(
 
 
 def armar_contexto(id_exp):
-    """Junta los datos del expediente y del perfil profesional en un diccionario de variables."""
-    ctx = {"fecha_hoy": datetime.now().strftime("%d/%m/%Y")}
-    conn = base_datos.conectar()
-    try:
-        if id_exp:
-            fila = conn.execute(
-                "SELECT caratula, nro_exp, juzgado, responsable, act_nom, act_cuit, act_dom, "
-                "dem_nom, dem_cuit, dem_dom, monto_reclamo, fecha_inicio FROM expedientes WHERE id=?",
-                (id_exp,)).fetchone()
-            if fila:
-                claves = ["caratula", "nro_exp", "juzgado", "responsable", "actor", "actor_cuit", "actor_domicilio",
-                          "demandado", "demandado_cuit", "demandado_domicilio", "monto_reclamo", "fecha_inicio"]
-                ctx.update({k: v for k, v in zip(claves, fila) if v})
-    finally:
-        conn.close()
-    perfil = base_datos.obtener_perfil()
-    for clave in ("nombre", "matricula", "telefono", "email", "domicilio"):
-        if perfil.get(clave):
-            ctx[f"abogado_{clave}"] = perfil[clave]
-    return ctx
+    return base_datos.obtener_contexto(id_exp)
 
 
 def renderizar_plantilla(texto, contexto):
