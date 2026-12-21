@@ -1,8 +1,10 @@
 import base_datos
 from PyQt6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QListWidget, 
-                             QPushButton, QLabel, QMessageBox, QLineEdit, QTextEdit)
+                             QPushButton, QLabel, QMessageBox, QLineEdit, QTextEdit,
+                             QListWidgetItem)
 from PyQt6.QtCore import Qt
-from jinja2 import Environment
+from jinja2 import Environment, Undefined, TemplateSyntaxError
+import html as html_lib
 from datetime import datetime
 
 class GestorPlantillas(QDialog):
@@ -14,9 +16,6 @@ class GestorPlantillas(QDialog):
         self.id_exp = id_exp
         
         self.plantilla_actual_id = None
-
-        # ¡Magia! Esta línea auto-repara la base de datos para que no tire error
-        self.reparar_base_datos()
 
         layout_principal = QHBoxLayout(self)
 
@@ -48,7 +47,7 @@ class GestorPlantillas(QDialog):
         panel_der.addWidget(self.ent_nombre)
 
         self.ent_contenido = QTextEdit()
-        self.ent_contenido.setPlaceholderText("Escriba aquí el modelo usando las variables:\n/// caratula ///\n/// nro_exp ///\n/// juzgado ///\n/// actor ///\n/// abogado_nombre ///\n/// abogado_matricula ///")
+        self.ent_contenido.setPlaceholderText("Escriba aquí el modelo usando las variables:\n/// caratula ///\n/// nro_exp ///\n/// juzgado ///\n/// actor ///\n/// demandado ///\n/// fecha_hoy ///\n/// abogado_nombre ///\n/// abogado_matricula ///")
         panel_der.addWidget(QLabel("Contenido del Escrito:"))
         panel_der.addWidget(self.ent_contenido)
 
@@ -77,29 +76,13 @@ class GestorPlantillas(QDialog):
     # ==========================================
     # LÓGICA DE BASE DE DATOS Y CRUD
     # ==========================================
-    def reparar_base_datos(self):
-        """Asegura que la tabla exista y tenga las columnas correctas sin borrar datos"""
-        conn = base_datos.conectar()
-        try:
-            conn.execute("CREATE TABLE IF NOT EXISTS plantillas (id INTEGER PRIMARY KEY AUTOINCREMENT, nombre TEXT, contenido TEXT)")
-            try: conn.execute("ALTER TABLE plantillas ADD COLUMN nombre TEXT")
-            except: pass
-            try: conn.execute("ALTER TABLE plantillas ADD COLUMN contenido TEXT")
-            except: pass
-            conn.commit()
-        except Exception:
-            pass
-        finally:
-            conn.close()
-
     def cargar_lista(self):
         self.lista_plantillas.clear()
         conn = base_datos.conectar()
         try:
-            plantillas = conn.execute("SELECT id, nombre FROM plantillas ORDER BY nombre").fetchall()
+            plantillas = conn.execute("SELECT id, nombre FROM plantillas ORDER BY nombre COLLATE NOCASE").fetchall()
             for p in plantillas:
-                from PyQt6.QtWidgets import QListWidgetItem
-                item = QListWidgetItem(p[1])
+                item = QListWidgetItem(p[1] or "(sin nombre)")
                 item.setData(Qt.ItemDataRole.UserRole, p[0]) # Escondemos el ID en el item
                 self.lista_plantillas.addItem(item)
         except Exception as e:
@@ -120,8 +103,8 @@ class GestorPlantillas(QDialog):
         conn.close()
         
         if res:
-            self.ent_nombre.setText(res[0])
-            self.ent_contenido.setPlainText(res[1])
+            self.ent_nombre.setText(res[0] or "")
+            self.ent_contenido.setPlainText(res[1] or "")
 
     def guardar_plantilla(self):
         nombre = self.ent_nombre.text().strip()
@@ -164,6 +147,65 @@ class GestorPlantillas(QDialog):
             QMessageBox.warning(self, "Atención", "El contenido está vacío.")
             return
 
-        conn = base_datos.conectar()
-        exp = conn.execute("SELECT * FROM expedientes WHERE id=?", (self.id_exp,)).fetchone()
-        usu = conn.execute("SELECT * FROM configuracion LIMIT 1").fetchone()
+        try:
+            html_final = renderizar_plantilla(texto_plantilla, armar_contexto(self.id_exp))
+        except TemplateSyntaxError as e:
+            QMessageBox.critical(self, "Error en la plantilla",
+                                 f"Revise las variables: cada una debe abrir y cerrar con tres barras.\n"
+                                 f"Ejemplo: /// caratula ///\n\nDetalle (línea {e.lineno}): {e.message}")
+            return
+
+        self.editor_proxy.insertHtml(html_final)
+        self.accept()
+
+
+# ==========================================
+# MOTOR DE PLANTILLAS (sin interfaz: se puede usar y testear por separado)
+# ==========================================
+class _VariableFaltante(Undefined):
+    """Si una variable no existe o está vacía, se deja visible tal cual para completarla a mano."""
+    def __str__(self):
+        return f"/// {self._undefined_name} ///"
+
+
+_entorno = Environment(
+    variable_start_string="///", variable_end_string="///",
+    # Movemos bloques y comentarios a marcas raras para que un '{%' o '{#' en un escrito no rompa nada
+    block_start_string="<%%", block_end_string="%%>",
+    comment_start_string="<##", comment_end_string="##>",
+    undefined=_VariableFaltante, autoescape=True,
+)
+
+
+def armar_contexto(id_exp):
+    """Junta los datos del expediente y del perfil profesional en un diccionario de variables."""
+    ctx = {"fecha_hoy": datetime.now().strftime("%d/%m/%Y")}
+    conn = base_datos.conectar()
+    try:
+        if id_exp:
+            fila = conn.execute(
+                "SELECT caratula, nro_exp, juzgado, responsable, act_nom, act_cuit, act_dom, "
+                "dem_nom, dem_cuit, dem_dom, monto_reclamo, fecha_inicio FROM expedientes WHERE id=?",
+                (id_exp,)).fetchone()
+            if fila:
+                claves = ["caratula", "nro_exp", "juzgado", "responsable", "actor", "actor_cuit", "actor_domicilio",
+                          "demandado", "demandado_cuit", "demandado_domicilio", "monto_reclamo", "fecha_inicio"]
+                ctx.update({k: v for k, v in zip(claves, fila) if v})
+    finally:
+        conn.close()
+    perfil = base_datos.obtener_perfil()
+    for clave in ("nombre", "matricula", "telefono", "email", "domicilio"):
+        if perfil.get(clave):
+            ctx[f"abogado_{clave}"] = perfil[clave]
+    return ctx
+
+
+def renderizar_plantilla(texto, contexto):
+    """Reemplaza las /// variables /// y devuelve HTML listo para el editor."""
+    es_html = texto.lstrip().startswith("<")
+    if not es_html:
+        # Texto plano: cada línea pasa a ser un párrafo justificado
+        lineas = [html_lib.escape(l) if l.strip() else "<br>" for l in texto.splitlines()]
+        texto = "".join(f"<p class='ql-align-justify'>{l}</p>" for l in lineas)
+    # En HTML no escapamos el marcado de la plantilla, solo los valores (autoescape)
+    return _entorno.from_string(texto).render(**contexto)

@@ -1,10 +1,20 @@
+import os
 import sys
 import traceback
+
+# Trabajamos siempre desde la carpeta del programa (rutas de assets/ y de la base)
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 try:
     from PyQt6.QtWidgets import QApplication
     from PyQt6.QtGui import QIcon
+    import base_datos
     import main_window
+
+    try:
+        base_datos.hacer_backup()  # copia de seguridad automática en la carpeta backups/
+    except Exception as e:
+        print(f"Aviso: no se pudo hacer la copia de seguridad: {e}")
 
     if __name__ == "__main__":
         print("Iniciando aplicación IUSer...")

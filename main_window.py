@@ -582,16 +582,12 @@ class MainWindow(QMainWindow):
         self.item_previo_con_botones = None
         self.tree.blockSignals(False)
         
-        filtro = self.buscador.text()
-        conn = base_datos.conectar(); cursor = conn.cursor()
-        query = "SELECT id, nro_exp, caratula FROM expedientes"
-        if filtro: query += f" WHERE caratula LIKE '%{filtro}%' OR nro_exp LIKE '%{filtro}%'"
-        cursor.execute(query)
-        for fila in cursor.fetchall(): 
-            item = QTreeWidgetItem(["", str(fila[1]), str(fila[2]), "", str(fila[0])])
+        filtro = self.buscador.text().strip()
+        # Consulta parametrizada: un apóstrofo en el buscador ya no rompe nada
+        for fila in base_datos.buscar_expedientes(filtro):
+            item = QTreeWidgetItem(["", str(fila[1] or ""), str(fila[2] or ""), "", str(fila[0])])
             item.setCheckState(0, Qt.CheckState.Unchecked) # Habilita la casilla
             self.tree.addTopLevelItem(item)
-        conn.close()
 
     def manejar_seleccion_cambiada(self):
         item = self.tree.currentItem()
@@ -654,12 +650,7 @@ class MainWindow(QMainWindow):
         
         if confirmacion == QMessageBox.StandardButton.Yes:
             # 1. Borramos de base de datos
-            conn = base_datos.conectar()
-            cursor = conn.cursor()
-            cursor.execute("DELETE FROM actuaciones WHERE expediente_id=?", (id_exp,))
-            cursor.execute("DELETE FROM expedientes WHERE id=?", (id_exp,))
-            conn.commit()
-            conn.close()
+            base_datos.eliminar_expediente(id_exp)
             
             # 2. Cerramos la pestaña si está abierta
             if str(id_exp) in self.carpetas_abiertas:
@@ -698,20 +689,15 @@ class MainWindow(QMainWindow):
         )
 
         if confirmacion == QMessageBox.StandardButton.Yes:
-            conn = base_datos.conectar()
-            cursor = conn.cursor()
             for item in items_a_borrar:
                 id_exp = item.text(4)
-                cursor.execute("DELETE FROM actuaciones WHERE expediente_id=?", (id_exp,))
-                cursor.execute("DELETE FROM expedientes WHERE id=?", (id_exp,))
+                base_datos.eliminar_expediente(id_exp)
                 
                 if str(id_exp) in self.carpetas_abiertas:
                     widget = self.carpetas_abiertas[str(id_exp)]
                     idx = self.tabs.indexOf(widget)
                     if idx != -1: self.tabs.removeTab(idx)
                     del self.carpetas_abiertas[str(id_exp)]
-            conn.commit()
-            conn.close()
             
             self.item_previo_con_botones = None
             QMessageBox.information(self, "Borrado Exitoso", f"Se eliminaron {len(items_a_borrar)} expedientes correctamente.")

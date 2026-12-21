@@ -179,3 +179,8 @@ cython_debug/
 #  refer to https://docs.cursor.com/context/ignore-files
 .cursorignore
 .cursorindexingignore
+# === IUSer: datos del usuario (nunca al repositorio) ===
+*.db
+*.db-journal
+backups/
+assets/_impresion_tmp.html
