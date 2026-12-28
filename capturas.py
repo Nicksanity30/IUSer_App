@@ -27,7 +27,7 @@ def ejecutar(destino):
     errores = []
 
     from PyQt6.QtWidgets import QApplication, QDialog, QMessageBox
-    from PyQt6.QtCore import QTimer
+    from PyQt6.QtCore import Qt, QTimer
     import estilos
     import base_datos
     import demo
@@ -89,8 +89,9 @@ def ejecutar(destino):
 
     ventana = main_window.MainWindow()
     ventana.setMinimumSize(1366, 820)   # en modo sin pantalla la "pantalla" mide 800 px: forzamos el tamaño real
+    ventana.setWindowState(Qt.WindowState.WindowNoState)   # sin maximizar: la "pantalla" virtual mide 800 px
+    ventana.showNormal()
     ventana.resize(1366, 820)
-    ventana.show()
     esperar(600)
 
     paso("inicio", lambda: (ventana.ir_a("inicio"), foto("01_inicio", ventana)))

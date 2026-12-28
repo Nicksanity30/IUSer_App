@@ -10,12 +10,7 @@ if "--captura" in sys.argv:
     _tmp = tempfile.mkdtemp(prefix="iuser_prueba_")
     os.environ["IUSER_DATOS"] = os.path.join(_tmp, "datos")
     os.environ["IUSER_DOCUMENTOS"] = os.path.join(_tmp, "documentos")
-    # Pantalla virtual de 1440x900 (la predeterminada mide 800 px y aprieta todo)
-    _conf = os.path.join(_tmp, "pantalla.json")
-    with open(_conf, "w", encoding="utf-8") as _f:
-        _f.write('{"screens": [{"name": "virtual", "x": 0, "y": 0, "width": 1440, "height": 900, '
-                 '"logicalDpi": 96, "logicalBaseDpi": 96, "dpr": 1}]}')
-    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen:configfile=" + _conf.replace("\\", "/"))
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import rutas
 
