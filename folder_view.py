@@ -138,6 +138,7 @@ class VentanaCarpeta(QWidget):
             self.caja_estado = QHBoxLayout()
             self.caja_estado.setSpacing(6)
             derecha.addLayout(self.caja_estado)
+            derecha.addStretch()
             acciones_cab = QHBoxLayout()
             acciones_cab.addStretch()
             acciones_cab.addWidget(boton("Ficha", "Editar los datos del expediente", self._editar_ficha, "enlace"))
@@ -175,7 +176,7 @@ class VentanaCarpeta(QWidget):
         barra.addWidget(lbl)
         barra.addWidget(boton("Nuevo escrito", "Escrito desde una plantilla, con los datos del expediente ya completos; se abre en Word",
                               self.nuevo_escrito_word, "primario"))
-        barra.addWidget(boton("Documento / proveído", "Proveídos, cédulas, documental, PDF o fotos (Ctrl+D). "
+        barra.addWidget(boton("Documento", "Proveídos, cédulas, documental, PDF o fotos (Ctrl+D). "
                               "También podés arrastrar archivos sobre la lista.", lambda: self.adjuntar(), "suave"))
         barra.addWidget(boton("Nota", "Nota o recordatorio interno (Ctrl+N)", self.nueva_nota, "suave"))
         barra.addWidget(boton("Etapa", "Separador de etapa procesal (Ctrl+E)", self.nueva_etapa, "suave"))
@@ -321,14 +322,15 @@ class VentanaCarpeta(QWidget):
                 w.hide(); w.setParent(None); w.deleteLater()
         self.caja_estado.addStretch()
         vence = int(self.id_exp) in base_datos.expedientes_con_vencimiento(3)
-        self.caja_estado.addWidget(etiqueta_estado("Vence plazo" if vence else e[3]))
+        arriba = Qt.AlignmentFlag.AlignTop
+        self.caja_estado.addWidget(etiqueta_estado("Vence plazo" if vence else e[3]), 0, arriba)
         nombres = {x["id"]: x for x in listados.etiquetas()}
         for id_e in listados.etiquetas_de(self.id_exp):
             if id_e in nombres:
                 chip = QLabel(nombres[id_e]["nombre"])
                 chip.setStyleSheet(f"background:{nombres[id_e]['color']}; border:1px solid {estilos.BORDE_FUERTE};"
                                    f"border-radius:10px; padding:1px 9px; font-size:8pt;")
-                self.caja_estado.addWidget(chip)
+                self.caja_estado.addWidget(chip, 0, arriba)
 
     def refrescar_movimientos(self):
         try:

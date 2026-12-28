@@ -1,3 +1,81 @@
+# Cambios — versión 0.6 beta (28/12/2026)
+
+## 1 y 2. Listados de expedientes y "estados" mejorados
+- **Filtros** (Expedientes → Filtros...): localidad, fuero, juzgado u organismo, estado procesal, etiquetas,
+  responsable, a quién representamos, sin movimientos hace más de N días, con vencimientos en los próximos N días,
+  fecha de inicio y texto libre (busca también en todas las partes y sus letrados). Muestra cuántos cumplen mientras se arma.
+- **Listados guardados**: cualquier combinación se guarda con un nombre. Aparecen en el combo del listado y en el
+  menú lateral (sección LISTADOS) con la cantidad de expedientes, y se actualizan solos.
+  De fábrica: Activos, Con vencimientos esta semana, Sin movimientos hace más de 60 días (control de caducidad),
+  En prueba, Con sentencia, Archivados.
+- **Etiquetas** libres y con color, varias por expediente (Cobrar honorarios, Esperando pericia...).
+  Se eligen en la ficha (pestaña Situación) o desde la carpeta.
+- Así funcionan juntos: estado procesal (uno) + etiquetas (varias) + listados (combinaciones guardadas).
+- Columnas nuevas en el listado: Etiquetas y Último movimiento (en ámbar si pasaron más de 60 días).
+- **Exportar** el listado que se ve a PDF (horizontal, para imprimir) o Excel (CSV).
+
+## 3. Historial de consultas
+- Cada expediente que se abre queda anotado con fecha, hora y usuario. No aparece en el día a día:
+  se consulta con el botón Historial, Ctrl+H o desde Configuración. Doble clic vuelve a abrir el expediente.
+
+## 4. Escritos en PDF
+- Botón **Exportar PDF** (Ctrl+P) en la carpeta: los escritos Word se convierten con Microsoft Word
+  (o LibreOffice si no hay Word); los del editor interno salen con membrete. El PDF queda en la carpeta del expediente.
+
+## 5. Liquidaciones tipo planilla
+- Pestaña **Liquidaciones** en la carpeta y botón Liquidación (Ctrl+L).
+- Filas de tipo Monto, Interés (simple, tasa anual por días), Porcentaje, Pago a cuenta, Fórmula y Subtotal.
+- Fórmulas como Excel en español: `=F1+F2`, `=SUMA(F1:F3)`, `=F4*21%`, `=REDONDEAR(F5*0,21;2)`, `=MAX(F1;F2)`.
+- Total en vivo, errores marcados en rojo con explicación, modelos rápidos (capital + intereses, honorarios + IVA).
+- Copiar como tabla para pegar en Word, exportar a Word o PDF, guardar en el expediente y duplicar para actualizar.
+
+## 6. Instalador
+- GitHub arma el instalador solo (.github/workflows/instalador.yml): prueba el programa en Windows, saca capturas
+  de las pantallas, arma el .exe (PyInstaller), lo vuelve a probar y arma el instalador (Inno Setup).
+- Descarga: pestaña **Actions** del repositorio → la última ejecución → "IUSer-instalador".
+  Al crear una etiqueta `v0.6`, se publica en **Releases**.
+- El instalador no pide permisos de administrador y no borra los datos al desinstalar.
+- `python main.py --captura carpeta` hace la misma prueba a mano. `demo.py` carga datos de ejemplo.
+
+## 7. Usuarios y estudio
+- Cada abogado tiene su perfil (nombre, matrícula, domicilios, membrete) y su **mensaje de bienvenida**
+  (`{nombre}` se reemplaza por su nombre).
+- **Estudio**: nombre, domicilio, CUIT; integrantes (agregar, editar, dar de baja). El nombre aparece en el menú y el membrete.
+- **Carpeta compartida en la red**: la base, los escritos y las plantillas pueden vivir en una carpeta del estudio
+  (Configuración → Estudio → Carpeta compartida). Al activarla puede copiar ahí la base actual.
+  Si la carpeta no responde al abrir IUSer, avisa y deja reintentar o trabajar en la PC.
+- Cada PC recuerda qué usuario la usa; Configuración → Cambiar de usuario.
+- Variables nuevas: `estudio_nombre`, `estudio_domicilio`, `estudio_telefono`, `estudio_email`, `estudio_cuit`,
+  `abogado_domicilio_electronico`.
+
+## 8. Partes, representantes y carga inicial
+- **Ficha nueva**: a quién representamos, actor y demandado con CUIT/DNI validado (dígito verificador),
+  objeto con sugerencias, **carátula que se arma sola** (ACTOR C/ DEMANDADO S/ OBJETO), fecha con calendario,
+  responsable, aviso si el N° de expediente ya existe, domicilios real/constituido/electrónico y
+  **letrado de la contraparte** con autocompletado.
+- **Pestaña Partes** en la carpeta: todas las partes (terceros, citados en garantía...) con sus letrados.
+  Al escribir un nombre que ya apareció en otra causa (aseguradora, banco, estudio contrario) se completan solos
+  sus datos y sus letrados. Botón para copiar los datos de una parte.
+- Variables nuevas: `cliente`, `contraparte`, `contraparte_documento`, `contraparte_domicilio_constituido`,
+  `contraparte_domicilio_electronico`, `contraparte_letrado`, `contraparte_letrado_matricula`,
+  `contraparte_letrado_domicilio_constituido`, `contraparte_letrado_domicilio_electronico`, `objeto`
+  (y lo mismo con `actor_` y `demandado_`).
+
+## 9. Separador de etapas
+- Botón **Etapa** (Ctrl+E): un movimiento sin contenido que se ve como una franja a lo ancho
+  ("ETAPA PROBATORIA · desde 12/03/2026"). Puede actualizar el estado del expediente automáticamente.
+
+## Correcciones visuales (vistas en las capturas reales de Windows)
+- Restos de texto superpuestos en "Causas recientes" del inicio.
+- Flechas de los desplegables (ahora un ícono fino).
+- Botones de la carpeta que se recortaban; la leyenda de colores pasó a su propia línea.
+- El aviso de vencimientos del día aparece con la ventana ya abierta.
+
+## Base de datos
+- Migración 5: usuarios, estudio, etiquetas, listados, historial, partes, representantes, liquidaciones,
+  objeto y rol del cliente. El perfil anterior pasa a ser el primer usuario, y el actor y demandado de cada
+  expediente pasan a la tabla de partes.
+
 # Cambios — versión 0.5 beta (28/12/2026): nuevo diseño "escritorio jurídico"
 
 ## Repositorio
