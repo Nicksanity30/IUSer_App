@@ -167,3 +167,40 @@ def generar_escrito(ruta_plantilla, id_exp, caratula, titulo, contexto):
 
     faltantes = variables_de_plantilla(destino) if ruta_plantilla else []
     return destino, faltantes
+
+
+# ==========================================
+# ADJUNTOS (proveídos escaneados, PDF, imágenes, documental)
+# ==========================================
+EXTENSIONES_ADJUNTO = "Documentos (*.pdf *.png *.jpg *.jpeg *.tif *.tiff *.bmp *.gif *.webp *.docx *.doc *.odt *.rtf *.txt *.xlsx *.xls *.csv *.eml *.msg *.mp3 *.ogg *.m4a *.mp4 *.zip);;Todos los archivos (*.*)"
+
+
+def adjuntar_archivo(id_exp, caratula, ruta_origen, descripcion, fecha_ddmmaaaa=None):
+    """Copia el archivo a la carpeta del expediente (el original queda donde estaba).
+    Devuelve la ruta de la copia."""
+    carpeta = carpeta_expediente(id_exp, caratula)
+    if fecha_ddmmaaaa:
+        d, m, a = fecha_ddmmaaaa.split("/")
+        prefijo = f"{a}-{m}-{d}"
+    else:
+        prefijo = f"{datetime.now():%Y-%m-%d}"
+    extension = os.path.splitext(ruta_origen)[1].lower()
+    base = f"{prefijo} - {_limpiar_nombre(descripcion)}"
+    destino = os.path.join(carpeta, base + extension)
+    n = 2
+    while os.path.exists(destino):
+        destino = os.path.join(carpeta, f"{base} ({n}){extension}")
+        n += 1
+    shutil.copy2(ruta_origen, destino)
+    return destino
+
+
+def tipo_de_archivo(ruta):
+    ext = os.path.splitext(ruta or "")[1].lower()
+    if ext == ".pdf": return "PDF"
+    if ext in (".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".gif", ".webp"): return "Imagen"
+    if ext in (".docx", ".doc", ".odt", ".rtf"): return "Word"
+    if ext in (".xlsx", ".xls", ".csv"): return "Planilla"
+    if ext in (".mp3", ".ogg", ".m4a", ".mp4"): return "Audio/Video"
+    if ext in (".eml", ".msg"): return "Correo"
+    return "Archivo"

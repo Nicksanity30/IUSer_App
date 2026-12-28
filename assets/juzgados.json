@@ -1,0 +1,789 @@
+{
+ "fuente": "Guía Judicial del Poder Judicial de Neuquén, actualizada a mayo de 2026",
+ "version": "2026-05",
+ "organismos": [
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "CIVIL, COMERCIAL Y MINERÍA",
+   "nombre": "COLEGIO DE JUECES CIVILES",
+   "domicilio": "Almirante Brown 155",
+   "telefono": "(0299) 569-1104/ 1105/ 1112 a 1114",
+   "email": "oficivnqfd@jusneuquen.gov.ar",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "CIVIL, COMERCIAL Y MINERÍA",
+   "nombre": "JUEZ/A CIVIL, COMERCIAL Y DE MINERÍA N° 1",
+   "domicilio": "Almirante Brown 155",
+   "telefono": "(0299) 569-1104/ 1105/ 1112 a 1114",
+   "email": "oficivnqfd@jusneuquen.gov.ar",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "CIVIL, COMERCIAL Y MINERÍA",
+   "nombre": "JUEZ/A CIVIL, COMERCIAL Y DE MINERÍA N° 2",
+   "domicilio": "Almirante Brown 155",
+   "telefono": "(0299) 569-1104/ 1105/ 1112 a 1114",
+   "email": "oficivnqfd@jusneuquen.gov.ar",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "CIVIL, COMERCIAL Y MINERÍA",
+   "nombre": "JUEZ/A CIVIL, COMERCIAL Y DE MINERÍA N° 3",
+   "domicilio": "Almirante Brown 155",
+   "telefono": "(0299) 569-1104/ 1105/ 1112 a 1114",
+   "email": "oficivnqfd@jusneuquen.gov.ar",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "CIVIL, COMERCIAL Y MINERÍA",
+   "nombre": "JUEZ/A CIVIL, COMERCIAL Y DE MINERÍA N° 4",
+   "domicilio": "Almirante Brown 155",
+   "telefono": "(0299) 569-1104/ 1105/ 1112 a 1114",
+   "email": "oficivnqfd@jusneuquen.gov.ar",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "CIVIL, COMERCIAL Y MINERÍA",
+   "nombre": "JUEZ/A CIVIL, COMERCIAL Y DE MINERÍA N° 5",
+   "domicilio": "Almirante Brown 155",
+   "telefono": "(0299) 569-1104/ 1105/ 1112 a 1114",
+   "email": "oficivnqfd@jusneuquen.gov.ar",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "CIVIL, COMERCIAL Y MINERÍA",
+   "nombre": "JUEZ/A CIVIL, COMERCIAL Y DE MINERÍA N° 6",
+   "domicilio": "Almirante Brown 155",
+   "telefono": "(0299) 569-1104/ 1105/ 1112 a 1114",
+   "email": "oficivnqfd@jusneuquen.gov.ar",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "CIVIL, COMERCIAL Y MINERÍA",
+   "nombre": "OFICINA JUDICIAL CIVIL",
+   "domicilio": "Almirante Brown 155",
+   "telefono": "(0299) 569-1104/ 1105/ 1112 a 1114",
+   "email": "oficivnqfd@jusneuquen.gov.ar",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "CIVIL, COMERCIAL Y MINERÍA",
+   "nombre": "OFICINA JUDICIAL CIVIL - DESPACHO ESPECIALIZADO N° 5 (Concursos y quiebras. Sociedades. Beneficio de litigar sin gastos)",
+   "domicilio": "Almirante Brown 155",
+   "telefono": "(0299) 569-1104/ 1105/ 1112 a 1114",
+   "email": "oficivnqfd@jusneuquen.gov.ar",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "CIVIL, COMERCIAL Y MINERÍA",
+   "nombre": "OFICINA JUDICIAL CIVIL - DESPACHO ESPECIALIZADO N° 1 (Ejecución de sentencias. Cobros sumario de pesos)",
+   "domicilio": "Almirante Brown 155",
+   "telefono": "(0299) 569-1104/ 1105/ 1112 a 1114 - Int. 2650/ 2652",
+   "email": "oficivnqfd@jusneuquen.gov.ar",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "CIVIL, COMERCIAL Y MINERÍA",
+   "nombre": "OFICINA JUDICIAL CIVIL - DESPACHO ESPECIALIZADO N° 4 (Responsabilidad contractual. Amparos. Denuncia Ley 2786)",
+   "domicilio": "Almirante Brown 155",
+   "telefono": "(0299) 569-1104/ 1105/ 1112 a 1114 - Int. 2662",
+   "email": "oficivnqfd@jusneuquen.gov.ar",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "CIVIL, COMERCIAL Y MINERÍA",
+   "nombre": "OFICINA JUDICIAL CIVIL - DESPACHO ESPECIALIZADO N° 2 (Responsabilidad extracontractual)",
+   "domicilio": "Almirante Brown 155",
+   "telefono": "(0299) 569-1104/ 1105/ 1112 a 1114 - Int. 2670",
+   "email": "oficivnqfd@jusneuquen.gov.ar",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "CIVIL, COMERCIAL Y MINERÍA",
+   "nombre": "OFICINA JUDICIAL CIVIL - DESPACHO ESPECIALIZADO N° 3 (Sucesiones. Acciones reales)",
+   "domicilio": "Almirante Brown 155",
+   "telefono": "(0299) 569-1104/ 1105/ 1112 a 1114 - Int. 2635/ 2636/ 2640",
+   "email": "oficivnqfd@jusneuquen.gov.ar",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "CÁMARAS DE APELACIONES",
+   "nombre": "CÁMARA DE APELACIONES EN LO CIVIL, COMERCIAL, LABORAL Y DE MINERÍA",
+   "domicilio": "Rivadavia N° 205/11",
+   "telefono": "(0299) 5691120 al 1122 – Int. 3100/ 01",
+   "email": "ccivnqfd@jusneuquen.gov.ar",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "DEFENSORÍAS",
+   "nombre": "DEFENSORÍA DE LOS DERECHOS DEL NIÑO, NIÑA Y ADOLESCENTE N° 1",
+   "domicilio": "Leloir esq. Entre Ríos, Planta Baja",
+   "telefono": "(0299) 525-5077 Protección–Ley 2302, Cel.: 299 4290200 / Medidas de Protección Excepcional, Cel.: 299 6724155 Equipo Penal–Querellante Institucional, Cel.: 299 5118240",
+   "email": "",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "DEFENSORÍAS",
+   "nombre": "DEFENSORÍA DE LOS DERECHOS DEL NIÑO, NIÑA Y ADOLESCENTE N° 2",
+   "domicilio": "Leloir esq. Entre Ríos, Planta Baja",
+   "telefono": "(0299) 525-5077 Protección–Ley 2302, Cel.: 299 4286100 / Medidas de Protección Excepcional, Cel.: 299 6577433 Equipo Penal–Querellante Institucional, Cel.: 299 6354553",
+   "email": "",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "DEFENSORÍAS",
+   "nombre": "DEFENSORÍA DE LOS DERECHOS DEL NIÑO, NIÑA Y ADOLESCENTE N° 3",
+   "domicilio": "Leloir esq. Entre Ríos, Planta Baja",
+   "telefono": "299 5469309",
+   "email": "defensoriadnna3-nqn@jusneuquen.gov.ar",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "DEFENSORÍAS",
+   "nombre": "DEFENSORÍA PÚBLICA CIVIL N° 1",
+   "domicilio": "Leloir 686, 1° piso",
+   "telefono": "525-5079",
+   "email": "",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "DEFENSORÍAS",
+   "nombre": "DEFENSORÍA PÚBLICA CIVIL N° 2",
+   "domicilio": "Leloir 686, 1° piso",
+   "telefono": "525- 5080",
+   "email": "",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "DEFENSORÍAS",
+   "nombre": "DEFENSORÍA PÚBLICA CIVIL N° 3",
+   "domicilio": "Leloir 686, 1° piso",
+   "telefono": "525- 5081 - 5722",
+   "email": "",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "DEFENSORÍAS",
+   "nombre": "DEFENSORÍA PÚBLICA CIVIL N° 4",
+   "domicilio": "Leloir 686, 1° piso",
+   "telefono": "525-5082",
+   "email": "",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "DEFENSORÍAS",
+   "nombre": "DEFENSORÍA PÚBLICA CIVIL N° 5",
+   "domicilio": "Leloir 686, 1° piso",
+   "telefono": "525-5083",
+   "email": "",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "DEFENSORÍAS",
+   "nombre": "DEFENSORÍA PÚBLICA CIVIL N° 6",
+   "domicilio": "Leloir 686, 1° piso",
+   "telefono": "525-5084",
+   "email": "",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "DEFENSORÍAS",
+   "nombre": "DEFENSORÍA PÚBLICA CIVIL N° 7",
+   "domicilio": "Leloir 686, 1° piso",
+   "telefono": "525-5085",
+   "email": "",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "DEFENSORÍAS",
+   "nombre": "DEFENSORÍA PÚBLICA CIVIL N° 8",
+   "domicilio": "Leloir 686, 1° piso",
+   "telefono": "525 5086",
+   "email": "",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "DEFENSORÍAS",
+   "nombre": "DEFENSORÍA PÚBLICA CIVIL N° 9",
+   "domicilio": "Leloir 686, 1° piso",
+   "telefono": "525 5085",
+   "email": "",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "DEFENSORÍAS",
+   "nombre": "DEFENSORÍA PÚBLICA CIVIL N° 10",
+   "domicilio": "Leloir 686, 1° piso",
+   "telefono": "525 5086",
+   "email": "",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "DEFENSORÍAS",
+   "nombre": "DEFENSORÍA PÚBLICA CIVIL PATRIMONIAL",
+   "domicilio": "Leloir 686, 1° piso",
+   "telefono": "0299 525 5052",
+   "email": "",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "FAMILIA",
+   "nombre": "COLEGIO DE JUECES DE FAMILIA",
+   "domicilio": "Leloir 881, 6° piso",
+   "telefono": "0299 525 5000 – (8300) Neuquén",
+   "email": "",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "FAMILIA",
+   "nombre": "OFICINA JUDICIAL FAMILIA",
+   "domicilio": "Leloir 881",
+   "telefono": "0299 - 525 5000/ 5150/1 - 6011/ 5088",
+   "email": "",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "JUICIOS EJECUTIVOS",
+   "nombre": "JUZGADO DE JUICIOS EJECUTIVOS N° 1",
+   "domicilio": "Leloir 686, piso 2, edificio sur, Ciudad Judicial",
+   "telefono": "525-5268",
+   "email": "ejecutivos1-fd@jusneuquen.gov.ar",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "JUICIOS EJECUTIVOS",
+   "nombre": "JUZGADO DE JUICIOS EJECUTIVOS N° 2",
+   "domicilio": "Leloir 686, piso 2, edificio sur, Ciudad Judicial",
+   "telefono": "525-5269",
+   "email": "ejecutivos2-fd@jusneuquen.gov.ar",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "JUICIOS EJECUTIVOS",
+   "nombre": "JUZGADO DE JUICIOS EJECUTIVOS N° 3",
+   "domicilio": "Leloir 686, piso 2, edificio sur, Ciudad Judicial",
+   "telefono": "525-5270",
+   "email": "ejecutivos3-fd@jusneuquen.gov.ar",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "JUICIOS EJECUTIVOS",
+   "nombre": "UNIDAD MULTIGESTIÓN",
+   "domicilio": "Leloir 686, piso 2, edificio sur, Ciudad Judicial",
+   "telefono": "525 5273",
+   "email": "meujenqfd@jusneuquen.gov.ar, mesadeentradasunicajuzgadojuiciosejecutivos-fd@jusneuquen.gov.ar",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "LABORAL",
+   "nombre": "COLEGIO DE JUECES EN LO LABORAL",
+   "domicilio": "Leloir 881",
+   "telefono": "0299 – 525 5093/ 92",
+   "email": "",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "LABORAL",
+   "nombre": "OFICINA JUDICIAL LABORAL",
+   "domicilio": "Leloir 881",
+   "telefono": "0299 – 5255097",
+   "email": "ofilabnqfd@jusneuquen.gov.ar",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "PROCESAL ADMINISTRATIVO",
+   "nombre": "OFICINA JUDICIAL PROCESAL ADMINISTRATIVA",
+   "domicilio": "Leloir 686, 2° piso, edificio sur, Ciudad Judicial",
+   "telefono": "0299 525 5263",
+   "email": "",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "REGISTROS Y ORGANISMOS AUXILIARES",
+   "nombre": "ARCHIVO GENERAL Y REGISTRO DE JUICIOS UNIVERSALES DEL PODER JUDICIAL",
+   "domicilio": "Elordi 412 – Neuquén",
+   "telefono": "Cel.: 2996130944",
+   "email": "archivogeneral-fd@jusneuquen.gov.ar",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "REGISTROS Y ORGANISMOS AUXILIARES",
+   "nombre": "CUERPO MÉDICO FORENSE",
+   "domicilio": "Leloir 686, edificio sur, Ciudad Judicial",
+   "telefono": "0299 – 525 5164",
+   "email": "",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "REGISTROS Y ORGANISMOS AUXILIARES",
+   "nombre": "DIRECCIÓN GENERAL DEL REGISTRO PÚBLICO DE COMERCIO",
+   "domicilio": "Diagonal 25 de Mayo 33/51, 1° piso",
+   "telefono": "569 1106/ 1107 , Ints. 2422/ 2423 - Cel: 299 6332555",
+   "email": "rpcnqfd@jusneuquen.gov.ar",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "REGISTROS Y ORGANISMOS AUXILIARES",
+   "nombre": "GABINETE TÉCNICO CONTABLE",
+   "domicilio": "Leloir 686 piso 1, edificio sur, Ciudad Judicial",
+   "telefono": "(0299) 525 5177",
+   "email": "gtcnqfd@jusneuquen.gov.ar",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "REGISTROS Y ORGANISMOS AUXILIARES",
+   "nombre": "OFICINA DE MANDAMIENTOS Y NOTIFICACIONES",
+   "domicilio": "Yrigoyen N° 175 – Neuquén",
+   "telefono": "0299- 5691125, Int.3500 / 3501",
+   "email": "",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "REGISTROS Y ORGANISMOS AUXILIARES",
+   "nombre": "REGISTRO DE LA PROPIEDAD INMUEBLE",
+   "domicilio": "Basavilbaso N° 297 –Neuquén",
+   "telefono": "0299 - 5691165/ 6 – Cel: 299 4193134 (llamadas y mensajes de Whatsapp)",
+   "email": "rpinqfd@jusneuquen.gov.ar",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "TRIBUNAL SUPERIOR DE JUSTICIA",
+   "nombre": "SECRETARÍA CIVIL",
+   "domicilio": "Alberdi N° 52, 3° Piso",
+   "telefono": "0299 - 569-1130 al 1137 - Int. 1260/ 64",
+   "email": "scitsjnqfd@jusneuquen.gov.ar",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "TRIBUNAL SUPERIOR DE JUSTICIA",
+   "nombre": "SECRETARÍA DE DEMANDAS ORIGINARIAS",
+   "domicilio": "Alberdi N° 52, 3° Piso",
+   "telefono": "0299 - 569-1130 al 1137 - Int. 1210/ 12 (Despacho)",
+   "email": "sdotsjnqfd@jusneuquen.gov.ar",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "NEUQUÉN",
+   "fuero": "TRIBUNAL SUPERIOR DE JUSTICIA",
+   "nombre": "TRIBUNAL SUPERIOR DE JUSTICIA",
+   "domicilio": "Alberdi N° 52 4° piso",
+   "telefono": "0299 - 569-1130 al 1137 – Recepción Int. 1280",
+   "email": "secretariadesuperintendencia-fd@jusneuquen.gov.ar",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "CUTRAL CO",
+   "fuero": "CIVIL, COMERCIAL Y MINERÍA",
+   "nombre": "JUZGADO CIVIL, COMERCIAL, ESPECIAL DE CONCURSOS Y QUIEBRAS Y MINERÍA N° 1",
+   "domicilio": "Chubut y Misiones 1° piso -Cutral Co",
+   "telefono": "0299 4963499 - Cel: 299 6133655",
+   "email": "jciv1cufd@jusneuquen.gov.ar",
+   "circunscripcion": "II"
+  },
+  {
+   "localidad": "CUTRAL CO",
+   "fuero": "CIVIL, COMERCIAL Y MINERÍA",
+   "nombre": "JUZGADO CIVIL, COMERCIAL, ESPECIAL DE PROCESOS EJECUTIVOS, LABORAL Y MINERÍA N° 2",
+   "domicilio": "Chubut y Misiones 1° piso - Cutral Co",
+   "telefono": "Cel: 299 4843669",
+   "email": "jciv2cufd@jusneuquen.gov.ar",
+   "circunscripcion": "II"
+  },
+  {
+   "localidad": "CUTRAL CO",
+   "fuero": "COLEGIO DE JUECES DEL INTERIOR",
+   "nombre": "COLEGIO DE JUECES DEL INTERIOR– SUBSEDE II CIRCUNSCRIPCIÓN",
+   "domicilio": "J.J. Valle Nº 510, 1º piso",
+   "telefono": "0299 4860185",
+   "email": "",
+   "circunscripcion": "II"
+  },
+  {
+   "localidad": "CUTRAL CO",
+   "fuero": "CÁMARAS DE APELACIONES",
+   "nombre": "CÁMARA PROVINCIAL DE APELACIONES EN LO CIVIL, COMERCIAL, LABORAL, MINERIA Y DE FAMILIA, CON COMP. EN LA II, III, IV y V CIRCUNSCRIPCIÓN JUDICIAL",
+   "domicilio": "San Martín 362",
+   "telefono": "0299 4963498",
+   "email": "",
+   "circunscripcion": "II"
+  },
+  {
+   "localidad": "CUTRAL CO",
+   "fuero": "CÁMARAS DE APELACIONES",
+   "nombre": "OFICINA DE ATENCIÓN AL PÚBLICO Y GESTIÓN –CUTRAL CO",
+   "domicilio": "San Martín 362",
+   "telefono": "0299 4963498",
+   "email": "oapygcciccofd@jusneuquen.gov.ar",
+   "circunscripcion": "II"
+  },
+  {
+   "localidad": "CUTRAL CO",
+   "fuero": "DEFENSORÍAS",
+   "nombre": "DEFENSORÍA DE LOS DERECHOS DEL NIÑO, NIÑA Y ADOLESCENTE",
+   "domicilio": "Chubut y Misiones, PB (Cutral Co)",
+   "telefono": "0299 4969697, Int: 111 Mesa de Entradas: 486 3339 –Cel: 299 5536455",
+   "email": "",
+   "circunscripcion": "II"
+  },
+  {
+   "localidad": "CUTRAL CO",
+   "fuero": "DEFENSORÍAS",
+   "nombre": "DEFENSORÍA PÚBLICA CIVIL N° 1",
+   "domicilio": "J.J. Valle Nº 510, PB –Cutral Co",
+   "telefono": "0299 4969698",
+   "email": "",
+   "circunscripcion": "II"
+  },
+  {
+   "localidad": "CUTRAL CO",
+   "fuero": "DEFENSORÍAS",
+   "nombre": "DEFENSORÍA PÚBLICA CIVIL N° 2",
+   "domicilio": "J.J. Valle Nº 510, PB –Cutral Co",
+   "telefono": "0299 4969698",
+   "email": "",
+   "circunscripcion": "II"
+  },
+  {
+   "localidad": "CUTRAL CO",
+   "fuero": "FAMILIA",
+   "nombre": "JUZGADO DE FAMILIA, NIÑEZ Y ADOLESCENCIA",
+   "domicilio": "Chubut y Misiones, 2do. piso - Cutral Co",
+   "telefono": "Cel: 299 55 39593",
+   "email": "jfamcufd@jusneuquen.gov.ar",
+   "circunscripcion": "II"
+  },
+  {
+   "localidad": "CUTRAL CO",
+   "fuero": "REGISTROS Y ORGANISMOS AUXILIARES",
+   "nombre": "OFICINA DE MANDAMIENTOS Y NOTIFICACIONES",
+   "domicilio": "Misiones 551, 2° entrepiso – Cutral Co",
+   "telefono": "",
+   "email": "",
+   "circunscripcion": "II"
+  },
+  {
+   "localidad": "ZAPALA",
+   "fuero": "CIVIL, COMERCIAL Y MINERÍA",
+   "nombre": "JUZGADO N° 1, CIVIL, COMERCIAL, LABORAL, DE MINERÍA Y JUICIOS EJECUTIVOS",
+   "domicilio": "Etcheluz 650- Zapala",
+   "telefono": "(02942) 622-912/ 913/ 914/ 915 –Int. 600/ 606/ 610",
+   "email": "",
+   "circunscripcion": "III"
+  },
+  {
+   "localidad": "ZAPALA",
+   "fuero": "COLEGIO DE JUECES DEL INTERIOR",
+   "nombre": "COLEGIO DE JUECES DEL INTERIOR - SUBSEDE III CIRCUNSCRIPCIÓN",
+   "domicilio": "Etcheluz 290 (esq. Zeballos), 1° piso",
+   "telefono": "(02942) 622-902/ 903/ 904/ 905/ 906 -Int. 315",
+   "email": "",
+   "circunscripcion": "III"
+  },
+  {
+   "localidad": "ZAPALA",
+   "fuero": "CÁMARAS DE APELACIONES",
+   "nombre": "CÁMARA PROVINCIAL DE APELACIONES EN LO CIVIL, COMERCIAL, LABORAL, MINERIA Y DE FAMILIA, CON COMPETENCIA EN LA II, III, IV y V CIRCUNSCRIPCIÓN JUDICIAL",
+   "domicilio": "Etcheluz 170",
+   "telefono": "02942 – 622 900/ 901, Int. 101 M.E.",
+   "email": "capzafd@jusneuquen.gov.ar",
+   "circunscripcion": "III"
+  },
+  {
+   "localidad": "ZAPALA",
+   "fuero": "CÁMARAS DE APELACIONES",
+   "nombre": "OFICINA DE ATENCIÓN AL PÚBLICO Y GESTIÓN –ZAPALA",
+   "domicilio": "",
+   "telefono": "",
+   "email": "oapygccizapfd@jusneuquen.gov.ar",
+   "circunscripcion": "III"
+  },
+  {
+   "localidad": "ZAPALA",
+   "fuero": "DEFENSORÍAS",
+   "nombre": "DEFENSORÍA DE LOS DERECHOS DEL NIÑO, NIÑA Y ADOLESCENTE",
+   "domicilio": "Chaneton 665, PB– Zapala",
+   "telefono": "(02942) 622-926/ 927/ 928/ 929, Int. 400/ 401/ 402",
+   "email": "ddnyazafd@jusneuquen.gov.ar",
+   "circunscripcion": "III"
+  },
+  {
+   "localidad": "ZAPALA",
+   "fuero": "DEFENSORÍAS",
+   "nombre": "DEFENSORÍA PÚBLICA CIVIL N° 1",
+   "domicilio": "Chaneton 665, 1° piso – Zapala",
+   "telefono": "(02942) 622 930, Int. 209",
+   "email": "",
+   "circunscripcion": "III"
+  },
+  {
+   "localidad": "ZAPALA",
+   "fuero": "DEFENSORÍAS",
+   "nombre": "DEFENSORÍA PÚBLICA CIVIL N° 2",
+   "domicilio": "Chaneton 665, 1° piso – Zapala",
+   "telefono": "(02942) 622 931, Int. 212/ 213",
+   "email": "",
+   "circunscripcion": "III"
+  },
+  {
+   "localidad": "ZAPALA",
+   "fuero": "FAMILIA",
+   "nombre": "JUZGADO N° 2, DE FAMILIA, NIÑEZ Y ADOLESCENCIA",
+   "domicilio": "Etcheluz 664, piso 1- Zapala",
+   "telefono": "(02942) 622-916/ 917/ 918/ 919, Int. 633",
+   "email": "",
+   "circunscripcion": "III"
+  },
+  {
+   "localidad": "ZAPALA",
+   "fuero": "REGISTROS Y ORGANISMOS AUXILIARES",
+   "nombre": "CUERPO MÉDICO FORENSE",
+   "domicilio": "Copahue 784 – Zapala",
+   "telefono": "(02942) 622-935 / 936, Int. 501",
+   "email": "",
+   "circunscripcion": "III"
+  },
+  {
+   "localidad": "ZAPALA",
+   "fuero": "REGISTROS Y ORGANISMOS AUXILIARES",
+   "nombre": "OFICINA DE MANDAMIENTOS Y NOTIFICACIONES",
+   "domicilio": "Copahue 784/ 794 – Zapala",
+   "telefono": "02942 695425",
+   "email": "",
+   "circunscripcion": "III"
+  },
+  {
+   "localidad": "ZAPALA",
+   "fuero": "REGISTROS Y ORGANISMOS AUXILIARES",
+   "nombre": "OFICINA REGIONAL DEL ARCHIVO GENERAL DEL PODER JUDICIAL PARA EL INTERIOR PROVINCIAL",
+   "domicilio": "Luis Monti 33",
+   "telefono": "02942 422779",
+   "email": "",
+   "circunscripcion": "III"
+  },
+  {
+   "localidad": "SAN MARTÍN DE LOS ANDES",
+   "fuero": "COLEGIO DE JUECES DEL INTERIOR",
+   "nombre": "COLEGIO DE JUECES DEL INTERIOR",
+   "domicilio": "Elordi 485",
+   "telefono": "(02972) 410705",
+   "email": "",
+   "circunscripcion": "IV"
+  },
+  {
+   "localidad": "SAN MARTÍN DE LOS ANDES",
+   "fuero": "CÁMARAS DE APELACIONES",
+   "nombre": "CÁMARA PROVINCIAL DE APELACIONES EN LO CIVIL, COMERCIAL, LABORAL, MINERIA Y DE FAMILIA, CON COMPETENCIA EN LA II, III, IV y V CIRCUNSCRIPCIÓN JUDICIAL",
+   "domicilio": "Mariano Moreno 701, 1° piso, Dpto. 12",
+   "telefono": "02972 413590",
+   "email": "",
+   "circunscripcion": "IV"
+  },
+  {
+   "localidad": "SAN MARTÍN DE LOS ANDES",
+   "fuero": "CÁMARAS DE APELACIONES",
+   "nombre": "OFICINA DE ATENCIÓN AL PÚBLICO Y GESTIÓN",
+   "domicilio": "Mariano Moreno 701, 1º Piso, Dpto. 12",
+   "telefono": "02972 413590",
+   "email": "oapygccismafd@jusneuquen.gov.ar",
+   "circunscripcion": "IV"
+  },
+  {
+   "localidad": "JUNÍN DE LOS ANDES",
+   "fuero": "CIVIL, COMERCIAL Y MINERÍA",
+   "nombre": "JUZGADO CIVIL, COMERCIAL, LABORAL Y DE MINERÍA N° 1",
+   "domicilio": "Lamadrid 130 esq. Félix San Martín, P.A.",
+   "telefono": "02972 – 491220",
+   "email": "jciv1jufd@jusneuquen.gov.ar",
+   "circunscripcion": "IV"
+  },
+  {
+   "localidad": "JUNÍN DE LOS ANDES",
+   "fuero": "CIVIL, COMERCIAL Y MINERÍA",
+   "nombre": "JUZGADO CIVIL, COMERCIAL, LABORAL Y DE MINERÍA N° 2",
+   "domicilio": "Lamadrid 130 esq. Félix San Martín, P.B.",
+   "telefono": "02972 – 491623",
+   "email": "jciv2jufd@jusneuquen.gov.ar",
+   "circunscripcion": "IV"
+  },
+  {
+   "localidad": "JUNÍN DE LOS ANDES",
+   "fuero": "COLEGIO DE JUECES DEL INTERIOR",
+   "nombre": "COLEGIO DE JUECES DEL INTERIOR",
+   "domicilio": "O´Higgins 512 -esq. Lamadrid-, 2° piso",
+   "telefono": "(02972) 491248 – 491979",
+   "email": "",
+   "circunscripcion": "IV"
+  },
+  {
+   "localidad": "JUNÍN DE LOS ANDES",
+   "fuero": "DEFENSORÍAS",
+   "nombre": "DEFENSORÍA DE LOS DERECHOS DEL NIÑO, NIÑA Y ADOLESCENTE",
+   "domicilio": "Félix San Martín 510, P.A. – Junín de los Andes",
+   "telefono": "(02972) 491915/ 430030",
+   "email": "ddnyajdafd@jusneuquen.gov.ar",
+   "circunscripcion": "IV"
+  },
+  {
+   "localidad": "JUNÍN DE LOS ANDES",
+   "fuero": "FAMILIA",
+   "nombre": "JUZGADO DE FAMILIA, NIÑEZ Y ADOLESCENCIA",
+   "domicilio": "Lamadrid y O´Higgins, 1º piso",
+   "telefono": "02972 – 492546 (Mesa de Entr.)",
+   "email": "jfamjufd@jusneuquen.gov.ar",
+   "circunscripcion": "IV"
+  },
+  {
+   "localidad": "VILLA LA ANGOSTURA",
+   "fuero": "CIVIL, COMERCIAL Y MINERÍA",
+   "nombre": "JUZGADO EN LO CIVIL, COMERCIAL, LABORAL Y DE MINERÍA",
+   "domicilio": "Villa La Angostura",
+   "telefono": "0299 569 1153",
+   "email": "jcclmvlafd@jusneuquen.gov.ar",
+   "circunscripcion": "IV"
+  },
+  {
+   "localidad": "VILLA LA ANGOSTURA",
+   "fuero": "FAMILIA",
+   "nombre": "JUZGADO DE FAMILIA, NIÑEZ Y ADOLESCENCIA",
+   "domicilio": "Villa La Angostura",
+   "telefono": "299 5691154 – Cel: 2948 456977 (Whatsapp)",
+   "email": "jfamvlafd@jusneuquen.gov.ar",
+   "circunscripcion": "IV"
+  },
+  {
+   "localidad": "CHOS MALAL",
+   "fuero": "CIVIL, COMERCIAL Y MINERÍA",
+   "nombre": "JUZGADO DE PRIMERA INSTANCIA EN LO CIVIL, COMERCIAL, LABORAL Y DE MINERÍA",
+   "domicilio": "9 de Julio N° 125 (esq. Sarmiento)",
+   "telefono": "02948 42-1386/ 3458/ 2243 - Interno: 151",
+   "email": "jcivchfd@jusneuquen.gov.ar",
+   "circunscripcion": "V"
+  },
+  {
+   "localidad": "CHOS MALAL",
+   "fuero": "DEFENSORÍAS",
+   "nombre": "DEFENSORÍA DE LOS DERECHOS DEL NIÑO Y EL ADOLESCENTE",
+   "domicilio": "9 de Julio N° 125 (esq. Sarmiento)",
+   "telefono": "02942 365247",
+   "email": "ddnyachfd@jusneuquen.gov.ar, mueddnanq@jusneuquen.gov.ar",
+   "circunscripcion": "V"
+  },
+  {
+   "localidad": "CHOS MALAL",
+   "fuero": "DEFENSORÍAS",
+   "nombre": "DEFENSORÍA PÚBLICA CIVIL N° 1",
+   "domicilio": "9 de Julio N° 125 (esq. Sarmiento)",
+   "telefono": "02948 42-1386/ 3458/ 2243 - Interno: 136",
+   "email": "dcivchfd@jusneuquen.gov.ar",
+   "circunscripcion": "V"
+  },
+  {
+   "localidad": "CHOS MALAL",
+   "fuero": "DEFENSORÍAS",
+   "nombre": "DEFENSORÍA PÚBLICA CIVIL N° 2",
+   "domicilio": "9 de Julio N° 125 (esq. Sarmiento)",
+   "telefono": "02948 42-1386/ 3458/ 2243 - Interno: 123",
+   "email": "",
+   "circunscripcion": "V"
+  },
+  {
+   "localidad": "CHOS MALAL",
+   "fuero": "FAMILIA",
+   "nombre": "JUZGADO DE FAMILIA, NIÑEZ Y ADOLESCENCIA",
+   "domicilio": "9 de Julio N° 125 (esq. Sarmiento)",
+   "telefono": "02948 42-1386/ 3458/ 2243",
+   "email": "jfamchfd@jusneuquen.gov.ar",
+   "circunscripcion": "V"
+  },
+  {
+   "localidad": "RINCÓN DE LOS SAUCES",
+   "fuero": "CIVIL, COMERCIAL Y MINERÍA",
+   "nombre": "JUZGADO CIVIL, COMERCIAL, LABORAL Y DE MINERÍA",
+   "domicilio": "Mendoza 273, 1° piso",
+   "telefono": "0299 488-6911/ 6130/ 6822",
+   "email": "juzgadocivilderincondelossauces-fd@jusneuquen.gov.ar",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "RINCÓN DE LOS SAUCES",
+   "fuero": "DEFENSORÍAS",
+   "nombre": "DEFENSORÍA DE LOS DERECHOS DEL NIÑO, NIÑA Y ADOLESCENTE N° 3",
+   "domicilio": "Yrigoyen 618 – PB",
+   "telefono": "0299 488-6157",
+   "email": "",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "RINCÓN DE LOS SAUCES",
+   "fuero": "DEFENSORÍAS",
+   "nombre": "DEFENSORÍA PÚBLICA CIVIL N° 1",
+   "domicilio": "Mendoza 273, PB",
+   "telefono": "0299 488 6822/ 6289/ 6130 – Cel. 299 5049015",
+   "email": "",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "RINCÓN DE LOS SAUCES",
+   "fuero": "DEFENSORÍAS",
+   "nombre": "DEFENSORÍA PÚBLICA CIVIL N° 2",
+   "domicilio": "H. Yrigoyen 618, 1° piso –RDLS",
+   "telefono": "",
+   "email": "defensoriapublicacivil2rds-fd@jusneuquen.gov.ar",
+   "circunscripcion": "I"
+  },
+  {
+   "localidad": "RINCÓN DE LOS SAUCES",
+   "fuero": "FAMILIA",
+   "nombre": "JUZGADO DE FAMILIA, NIÑEZ Y ADOLESCENCIA",
+   "domicilio": "Mendoza 273, 1° piso",
+   "telefono": "0299 488-6911/ 6130/ 6822",
+   "email": "jfamrdlsfd@jusneuquen.gov.ar",
+   "circunscripcion": "I"
+  }
+ ]
+}

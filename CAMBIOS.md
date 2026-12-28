@@ -1,3 +1,61 @@
+# Cambios — versión 0.5 beta (28/12/2026): nuevo diseño "escritorio jurídico"
+
+## Repositorio
+- Se corrigió el nombre roto de la plantilla de secuestro (Windows había mezclado los acentos al descomprimir). Ahora se llama `Solicita secuestro embargo e inhibicion.docx`. Si en Documentos\IUSer\Plantillas Word quedó una copia con caracteres raros, se puede borrar.
+- Se quitó `iuser_database.db` del repositorio (era de prueba; cada PC crea la suya en %APPDATA%\IUSer).
+
+## Navegación
+- **Menú lateral** en lugar de la barra de menús: Inicio, Expedientes, Agenda, Plantillas, Guía judicial; y reservados para lo que viene: Clientes, Plazos, Honorarios (marcados "pronto").
+- **Configuración** (abajo del menú): perfil y membrete, accesos rápidos, colores del expediente, carpetas y "Acerca de".
+- La Agenda y la Guía judicial ahora son páginas dentro de la ventana, no ventanas aparte.
+
+## Pantalla de inicio (`inicio_view.py`)
+- Saludo con tu nombre y la fecha, con la cantidad de vencimientos de la semana y tareas atrasadas.
+- Cuatro tarjetas: expedientes activos, vencen esta semana, audiencias próximas, tareas del mes. Clic para ir a la sección.
+- Causas recientes (por último movimiento cargado) con su estado y el próximo paso. Clic abre la carpeta.
+- Agenda de hoy en línea de tiempo (cumplidas tachadas en verde crema) y próximos 7 días.
+- Accesos rápidos a sitios y códigos.
+
+## Estado del expediente
+- Migración 4: columnas `estado` y `proximo_paso`.
+- En la ficha: Estado (En trámite, En prueba, Audiencia, Para sentencia, Con sentencia, Paralizado, Archivado) y Próximo paso.
+- "Vence plazo" aparece solo cuando hay una tarea pendiente vinculada en los próximos 3 días.
+- Listado con columna Estado de colores y filtro por estado. Los archivados se ven en gris.
+
+## Estética
+- Fondo perla, tarjetas blancas con borde fino gris, títulos y números con serifa (Lora, incluida en `assets/fonts` con su licencia libre OFL).
+- Botón principal en tinta oscura; el celeste queda como acento (menú activo, selección, vencimientos).
+- Pestañas con subrayado en lugar de recuadro.
+- El calendario anillado pasó a la Agenda.
+- Los colores por origen de la carpeta del expediente se mantienen.
+- Nuevo `widgets.py` con componentes reutilizables (calendario, tarjetas, etiquetas de estado).
+
+# Cambios — versión 0.4 beta (21/12/2026): el expediente como legajo completo
+
+## Carpeta del expediente
+- Barra "AGREGAR" arriba de la lista:
+  - **Nuevo escrito**: desde plantilla Word (antes "Nuevo escrito Word"). El campo "Nombre del movimiento" está a la vista: viene con el nombre de la plantilla, pero se puede escribir otro. Si lo cambiás y después elegís otra plantilla, no se pisa.
+  - **Documento / proveído**: adjunta PDF, imágenes, Word, planillas, correos, audios. Se guarda una copia en la carpeta del expediente con la fecha adelante. También se pueden **arrastrar archivos** desde el Explorador sobre la lista.
+  - **Nota**: recordatorios internos ("para el próximo escrito leer el presentado más arriba").
+  - **Escrito rápido**: el editor interno.
+- Cada movimiento tiene fecha, origen (Juzgado, Actor/a, Demandado/a, Otros, Interno), tipo y nombre. La lista se **ordena por fecha**: un proveído cargado hoy con fecha de marzo queda en marzo.
+- **Colores por origen**, con leyenda abajo y botón "Colores" para elegir tono, negrita y cursiva de cada uno (se guarda por usuario).
+- Filtro: todo, solo juzgado, solo partes, solo documentos, solo notas, solo resaltados.
+- "Editar datos" cambia nombre, fecha u origen de cualquier movimiento. Debajo de la lista se ve el texto de la nota o la ruta del archivo.
+- Atajos: Ctrl+N nota, Ctrl+D documento, Supr borrar, Esc cerrar la carpeta.
+- Migración 3 de la base: columna `tipo` en movimientos.
+
+## Organismos judiciales precargados
+- `assets/juzgados.json`: 87 organismos (juzgados, colegios de jueces, oficinas judiciales y sus despachos, cámaras, defensorías, registros) de las 8 localidades con sede, con domicilio, teléfono y correo. Extraídos de la Guía Judicial oficial (mayo 2026).
+- La ficha del expediente usa esta lista (Localidad → Fuero → Organismo). Los expedientes con un juzgado de la lista vieja lo conservan como texto.
+- Al seleccionar un expediente se ven domicilio, teléfono y correo del juzgado.
+- Variables nuevas para plantillas: `juzgado_domicilio`, `juzgado_telefono`, `juzgado_email`.
+- Menú Herramientas → **Guía de organismos judiciales**: búsqueda, copiar datos con doble clic, escribir correo.
+- "Corregir la lista..." crea una copia editable en `%APPDATA%\IUSer\juzgados.json` que tiene prioridad.
+
+## Estética
+- Delineado fino en panel lateral, tarjetas, grillas, pestañas, menú y accesos web; línea divisoria suave entre filas.
+
 # Cambios — versión 0.3 beta (21/12/2026): nueva estética
 
 - Nuevo `estilos.py`: paleta C (celeste y gris perla) y una hoja de estilos global para todo el programa. Las ventanas ya no tienen colores escritos a mano: marcan el rol del control (`estilos.variante(boton, "primario")`, `estilos.rol(label, "titulo")`, `setObjectName("tarjeta")`).

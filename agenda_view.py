@@ -9,8 +9,9 @@ import base_datos
 import estilos
 
 class VentanaAgenda(QWidget):
-    def __init__(self, callback_abrir_carpeta=None):
+    def __init__(self, callback_abrir_carpeta=None, embebida=False):
         super().__init__()
+        self.embebida = embebida
         self.setWindowTitle("Mi Agenda Profesional - IUSer")
         self.resize(1100, 750)
         
@@ -18,22 +19,26 @@ class VentanaAgenda(QWidget):
         self.id_tarea_editando = None
 
         # == ATAJOS DE TECLADO INTELIGENTES ==
-        QShortcut(QKeySequence("Esc"), self).activated.connect(self.close)
-        
-        atajo_enter1 = QShortcut(QKeySequence("Return"), self)
-        atajo_enter1.activated.connect(self.intentar_guardar)
-        atajo_enter2 = QShortcut(QKeySequence("Enter"), self)
-        atajo_enter2.activated.connect(self.intentar_guardar)
+        if not embebida:
+            QShortcut(QKeySequence("Esc"), self).activated.connect(self.close)
+
+        # Enter guarda, solo mientras la agenda está a la vista
+        for tecla in ("Return", "Enter"):
+            atajo = QShortcut(QKeySequence(tecla), self)
+            atajo.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+            atajo.activated.connect(self.intentar_guardar)
 
         layout = QHBoxLayout(self)
 
         panel_izq = QVBoxLayout()
-        self.calendario = QCalendarWidget()
-        self.calendario.setGridVisible(True)
+        # Calendario anillado (antes estaba en la pantalla principal)
+        from widgets import CalendarioAnilladoWidget
+        self.widget_calendario = CalendarioAnilladoWidget()
+        self.calendario = self.widget_calendario.calendar
         self.calendario.setToolTip("Haga clic en un día para filtrar las tareas de esa fecha específica.")
         self.calendario.clicked.connect(self.filtrar_por_dia)
         self.calendario.selectionChanged.connect(self.sincronizar_fecha_inputs)
-        panel_izq.addWidget(self.calendario)
+        panel_izq.addWidget(self.widget_calendario)
 
         lbl_add = QLabel("Nueva Tarea:")
         estilos.rol(lbl_add, "titulo")

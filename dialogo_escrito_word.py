@@ -23,7 +23,7 @@ class DialogoEscritoWord(QDialog):
         self.ruta_generada = None
         self.faltantes = []
 
-        self.setWindowTitle("Nuevo escrito Word")
+        self.setWindowTitle("Nuevo escrito")
         self.resize(620, 460)
         layout = QVBoxLayout(self)
 
@@ -43,12 +43,15 @@ class DialogoEscritoWord(QDialog):
 
         form = QFormLayout()
         self.ent_titulo = QLineEdit()
-        self.ent_titulo.setToolTip("Nombre del movimiento y del archivo. Se le agrega la fecha adelante.")
-        self.cmb_origen = QComboBox()
-        self.cmb_origen.addItems(["Actor/a", "Demandado/a", "Juzgado", "Otros"])
-        self.cmb_origen.setToolTip("Quién presenta el escrito (para el historial del expediente).")
-        form.addRow("Título:", self.ent_titulo)
-        form.addRow("Presenta:", self.cmb_origen)
+        self.ent_titulo.setPlaceholderText("Ej.: Contesta traslado de la liquidación")
+        self.ent_titulo.setToolTip("Cómo se va a ver este escrito en el expediente (y el nombre del archivo).\n"
+                                   "Por defecto es el nombre de la plantilla: escribí el que quieras.")
+        self.ent_titulo.textEdited.connect(lambda _: setattr(self, "_titulo_editado", True))
+        self._titulo_editado = False
+        from dialogo_movimiento import combo_origen
+        self.cmb_origen = combo_origen("Actor/a")
+        form.addRow("Nombre del movimiento:", self.ent_titulo)
+        form.addRow("Origen:", self.cmb_origen)
         layout.addLayout(form)
 
         botones = QHBoxLayout()
@@ -62,7 +65,7 @@ class DialogoEscritoWord(QDialog):
         btn_cancelar = QPushButton("Cancelar")
         btn_cancelar.setToolTip("Cerrar sin generar nada (Esc).")
         btn_cancelar.clicked.connect(self.reject)
-        self.btn_generar = QPushButton("Generar y abrir en Word")
+        self.btn_generar = QPushButton("Generar y abrir")
         self.btn_generar.setToolTip("Crea el .docx con los datos del expediente, lo registra como movimiento y lo abre (Enter).")
         estilos.variante(self.btn_generar, "primario")
         self.btn_generar.setDefault(True)  # Enter = aceptar ; Esc = cancelar (comportamiento de QDialog)
@@ -90,16 +93,19 @@ class DialogoEscritoWord(QDialog):
         self.lista.addItem(blanco)
         self.lista.setCurrentRow(0)
         self.lista.setFocus()
+        self.ent_titulo.selectAll()
 
     def _al_elegir(self, item, _anterior=None):
         if not item:
             return
         ruta = item.data(Qt.ItemDataRole.UserRole)
         if ruta == EN_BLANCO:
-            self.ent_titulo.setText("Escrito")
+            if not self._titulo_editado:
+                self.ent_titulo.setText("Escrito")
             self.lbl_variables.setText("")
             return
-        self.ent_titulo.setText(os.path.splitext(os.path.basename(ruta))[0])
+        if not self._titulo_editado:
+            self.ent_titulo.setText(os.path.splitext(os.path.basename(ruta))[0])
         try:
             usadas = generador_docx.variables_de_plantilla(ruta)
             ctx = base_datos.obtener_contexto(self.id_exp)

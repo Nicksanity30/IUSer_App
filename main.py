@@ -9,7 +9,7 @@ import rutas
 # Trabajamos siempre desde la carpeta de recursos del programa (assets/)
 os.chdir(rutas.RECURSOS)
 
-VERSION = "0.2 beta"
+VERSION = "0.5 beta"
 
 # ==========================================
 # REGISTRO DE ERRORES
