@@ -184,3 +184,9 @@ cython_debug/
 *.db-journal
 backups/
 assets/_impresion_tmp.html
+build/
+dist/
+dist_instalador/
+capturas/
+capturas_exe/
+*.spec

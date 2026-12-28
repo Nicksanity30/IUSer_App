@@ -152,6 +152,9 @@ class VentanaConfigEnlaces(QDialog):
 # === WIDGET: CALENDARIO CON REMARCO Y ANILLADO ===
 # === VENTANA PRINCIPAL ===
 class MainWindow(QMainWindow):
+    # True en las pruebas automáticas y capturas: no muestra avisos que esperan un clic
+    MODO_AUTOMATICO = False
+
     def __init__(self):
         super().__init__()
         self.setWindowTitle("IUSer - Gestión Jurídica Profesional")
@@ -213,7 +216,9 @@ class MainWindow(QMainWindow):
 
         self.actualizar_lista()
         self.ir_a("inicio")
-        self.verificar_alertas_hoy()
+        # El aviso de vencimientos se muestra recién cuando la ventana ya está a la vista
+        if not MainWindow.MODO_AUTOMATICO:
+            QTimer.singleShot(700, self.verificar_alertas_hoy)
 
     # ==========================================
     # NAVEGACIÓN
@@ -341,6 +346,9 @@ class MainWindow(QMainWindow):
 
     # --- DISCLAIMER AL CERRAR EL PROGRAMA ---
     def closeEvent(self, event):
+        if MainWindow.MODO_AUTOMATICO:
+            event.accept()
+            return
         respuesta = QMessageBox.question(
             self, "Confirmar Salida",
             "¿Está seguro que desea salir de IUSer?",

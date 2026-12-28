@@ -4,6 +4,14 @@ import logging
 import traceback
 from logging.handlers import RotatingFileHandler
 
+# --- Modo prueba con capturas (lo usa GitHub): datos temporales y sin pantalla ---
+if "--captura" in sys.argv:
+    import tempfile
+    _tmp = tempfile.mkdtemp(prefix="iuser_prueba_")
+    os.environ["IUSER_DATOS"] = os.path.join(_tmp, "datos")
+    os.environ["IUSER_DOCUMENTOS"] = os.path.join(_tmp, "documentos")
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
 import rutas
 
 # Trabajamos siempre desde la carpeta de recursos del programa (assets/)
@@ -78,6 +86,11 @@ def main():
 
 
 if __name__ == "__main__":
+    if "--captura" in sys.argv:
+        i = sys.argv.index("--captura")
+        destino = sys.argv[i + 1] if len(sys.argv) > i + 1 else "capturas"
+        import capturas
+        sys.exit(capturas.ejecutar(os.path.abspath(destino)))
     try:
         main()
     except SystemExit:
