@@ -42,6 +42,21 @@ jobs:
           path: capturas
           if-no-files-found: warn
 
+      - name: Publicar capturas en la rama "capturas" (para revisarlas sin descargar)
+        if: always() && github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          if ! ls capturas/*.png >/dev/null 2>&1; then exit 0; fi
+          destino="$RUNNER_TEMP/capturas_git"
+          mkdir -p "$destino/${GITHUB_REF_NAME}"
+          cp capturas/* "$destino/${GITHUB_REF_NAME}/"
+          cd "$destino"
+          git init -q
+          git checkout -q -b capturas
+          git add .
+          git -c user.name="IUSer CI" -c user.email="ci@iuser.local" commit -q -m "Capturas de ${GITHUB_REF_NAME} (${GITHUB_SHA::7})"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" capturas
+
       - name: Armar el programa (.exe)
         run: >
           pyinstaller --noconfirm --clean --windowed --name IUSer
