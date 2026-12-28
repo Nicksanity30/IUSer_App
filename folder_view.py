@@ -245,6 +245,7 @@ class VentanaCarpeta(QWidget):
         barra.addStretch()
         lay.addLayout(barra)
         self.tree_partes = QTreeWidget()
+        self.tree_partes.setStyleSheet("QTreeWidget::item { padding: 6px 2px; }")
         self.tree_partes.setHeaderLabels(["Rol / carácter", "Nombre", "CUIT / DNI / Mat.", "Domicilio constituido",
                                           "Domicilio electrónico", "Contacto", "id"])
         self.tree_partes.hideColumn(6)

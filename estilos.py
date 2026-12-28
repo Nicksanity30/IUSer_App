@@ -196,6 +196,10 @@ QComboBox QAbstractItemView {{
     selection-background-color: {CELESTE_SUAVE}; selection-color: {AZUL_OSCURO};
 }}
 QCheckBox {{ spacing: 8px; background: transparent; }}
+QCheckBox::indicator {{ width: 15px; height: 15px; border: 1px solid {BORDE_FUERTE}; border-radius: 4px; background: {SUPERFICIE}; }}
+QCheckBox::indicator:hover {{ border: 1px solid {CELESTE_MEDIO}; }}
+QCheckBox::indicator:checked {{ background: {AZUL_OSCURO}; border: 1px solid {AZUL_OSCURO}; image: url(__ICONOS__/tilde.svg); }}
+QSpinBox::up-button, QSpinBox::down-button {{ width: 0px; border: none; }}
 QGroupBox {{ border: 1px solid {BORDE}; border-radius: 10px; margin-top: 14px; padding: 10px; background-color: {SUPERFICIE}; }}
 QGroupBox::title {{ subcontrol-origin: margin; left: 10px; padding: 0 4px; color: {TEXTO_SUAVE}; font-weight: 600; }}
 

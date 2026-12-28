@@ -25,7 +25,8 @@ import rutas
 
 def _lista_marcable(valores, marcados=(), datos=None):
     w = QListWidget()
-    w.setMaximumHeight(150)
+    w.setMinimumHeight(118)
+    w.setMaximumHeight(160)
     for i, v in enumerate(valores):
         item = QListWidgetItem(str(v))
         item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
@@ -117,12 +118,16 @@ class DialogoFiltros(QDialog):
         self.sp_sin_mov = QSpinBox()
         self.sp_sin_mov.setRange(0, 3650)
         self.sp_sin_mov.setSuffix(" días")
+        self.sp_sin_mov.setButtonSymbols(QSpinBox.ButtonSymbols.NoButtons)
+        self.sp_sin_mov.setMaximumWidth(140)
         self.sp_sin_mov.setSpecialValueText("—")
         self.sp_sin_mov.setValue(int(c.get("sin_movimiento_dias") or 0))
         self.sp_sin_mov.setToolTip("Expedientes sin movimientos cargados hace más de estos días (útil para controlar la caducidad de instancia)")
         self.sp_venc = QSpinBox()
         self.sp_venc.setRange(0, 365)
         self.sp_venc.setSuffix(" días")
+        self.sp_venc.setButtonSymbols(QSpinBox.ButtonSymbols.NoButtons)
+        self.sp_venc.setMaximumWidth(140)
         self.sp_venc.setSpecialValueText("—")
         self.sp_venc.setValue(int(c.get("con_vencimiento_dias") or 0))
         self.ent_desde = QLineEdit(c.get("inicio_desde") or "")

@@ -8,9 +8,9 @@ Pantalla de inicio: el panorama del día.
 """
 from datetime import date, datetime, timedelta
 
-from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea,
+from PyQt6.QtWidgets import (QLayout, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea,
                              QFrame, QGridLayout, QSizePolicy)
-from PyQt6.QtCore import Qt, QUrl, QSettings
+from PyQt6.QtCore import Qt, QUrl, QSettings, QRect, QSize, QPoint
 from PyQt6.QtGui import QDesktopServices
 
 import base_datos
@@ -25,6 +25,68 @@ MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto
 def fecha_larga(d):
     return f"{DIAS[d.weekday()].capitalize()} {d.day} de {MESES[d.month - 1]}"
 
+
+
+class FilaQueSeParte(QLayout):
+    """Pone los botones uno al lado del otro y pasa a la línea siguiente cuando no entran."""
+    def __init__(self, espacio=8):
+        super().__init__()
+        self._items = []
+        self._espacio = espacio
+
+    def addItem(self, item):
+        self._items.append(item)
+
+    def addStretch(self, *_):
+        pass
+
+    def count(self):
+        return len(self._items)
+
+    def itemAt(self, i):
+        return self._items[i] if 0 <= i < len(self._items) else None
+
+    def takeAt(self, i):
+        return self._items.pop(i) if 0 <= i < len(self._items) else None
+
+    def expandingDirections(self):
+        return Qt.Orientation(0)
+
+    def hasHeightForWidth(self):
+        return True
+
+    def heightForWidth(self, ancho):
+        return self._ubicar(QRect(0, 0, ancho, 0), probar=True)
+
+    def setGeometry(self, rect):
+        super().setGeometry(rect)
+        self._ubicar(rect, probar=False)
+
+    def sizeHint(self):
+        return self.minimumSize()
+
+    def minimumSize(self):
+        tam = QSize()
+        for it in self._items:
+            tam = tam.expandedTo(it.minimumSize())
+        m = self.contentsMargins()
+        return tam + QSize(m.left() + m.right(), m.top() + m.bottom())
+
+    def _ubicar(self, rect, probar):
+        m = self.contentsMargins()
+        zona = rect.adjusted(m.left(), m.top(), -m.right(), -m.bottom())
+        x, y, alto_fila = zona.x(), zona.y(), 0
+        for it in self._items:
+            tam = it.sizeHint()
+            if x + tam.width() > zona.right() + 1 and alto_fila > 0:
+                x = zona.x()
+                y += alto_fila + self._espacio
+                alto_fila = 0
+            if not probar:
+                it.setGeometry(QRect(QPoint(x, y), tam))
+            x += tam.width() + self._espacio
+            alto_fila = max(alto_fila, tam.height())
+        return y + alto_fila - rect.y() + m.bottom()
 
 class FilaClickeable(QFrame):
     def __init__(self, al_clic, tooltip="", parent=None):
@@ -55,6 +117,7 @@ class PanelInicio(QWidget):
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         externo.addWidget(scroll)
         contenido = QWidget()
         contenido.setObjectName("pagina")
@@ -150,9 +213,8 @@ class PanelInicio(QWidget):
         lacc = QVBoxLayout(self.t_accesos)
         lacc.setContentsMargins(0, 0, 0, 10)
         lacc.addLayout(self._cabecera_tarjeta("Accesos rápidos", "Configurar", self._configurar_accesos))
-        self.fila_accesos = QHBoxLayout()
+        self.fila_accesos = FilaQueSeParte(8)
         self.fila_accesos.setContentsMargins(14, 4, 14, 0)
-        self.fila_accesos.setSpacing(8)
         lacc.addLayout(self.fila_accesos)
         self.lay.addWidget(self.t_accesos)
 
