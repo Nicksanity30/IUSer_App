@@ -31,7 +31,7 @@ jobs:
 
       - name: Prueba con capturas (código fuente)
         env:
-          QT_QPA_PLATFORM: offscreen
+          IUSER_PRUEBA: "1"
         run: python main.py --captura capturas
 
       - name: Guardar capturas
@@ -67,7 +67,6 @@ jobs:
       - name: Prueba del .exe ya armado
         shell: pwsh
         run: |
-          $env:QT_QPA_PLATFORM = "offscreen"
           $p = Start-Process -FilePath "dist\IUSer\IUSer.exe" -ArgumentList "--captura", "$PWD\capturas_exe" -Wait -PassThru
           if ($p.ExitCode -ne 0) {
             if (Test-Path capturas_exe\errores.txt) { Get-Content capturas_exe\errores.txt }
