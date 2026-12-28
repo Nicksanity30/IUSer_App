@@ -17,7 +17,7 @@ import rutas
 # Trabajamos siempre desde la carpeta de recursos del programa (assets/)
 os.chdir(rutas.RECURSOS)
 
-VERSION = "0.5 beta"
+VERSION = "0.6 beta"
 
 # ==========================================
 # REGISTRO DE ERRORES
@@ -60,29 +60,65 @@ def _excepcion_no_capturada(tipo, valor, tb):
 sys.excepthook = _excepcion_no_capturada
 
 
+def _verificar_carpeta_compartida(app):
+    """Si la carpeta del estudio en la red no responde, preguntar antes de seguir.
+    Devuelve True para continuar. Trabajar 'en esta PC' usa la base local (separada de la del estudio)."""
+    from PyQt6.QtWidgets import QMessageBox
+    while rutas.COMPARTIDA_NO_DISPONIBLE:
+        caja = QMessageBox()
+        caja.setIcon(QMessageBox.Icon.Warning)
+        caja.setWindowTitle("Carpeta del estudio no disponible")
+        caja.setText(f"No se puede acceder a la carpeta compartida del estudio:\n{rutas.CARPETA_COMPARTIDA}\n\n"
+                     "Revisá que la computadora o servidor donde está esté encendido y conectado a la red.")
+        caja.setInformativeText("Si trabajás en esta PC, vas a ver solo los datos guardados localmente: "
+                                "lo que cargues no va a aparecer en la base del estudio.")
+        reintentar = caja.addButton("Reintentar", QMessageBox.ButtonRole.AcceptRole)
+        local = caja.addButton("Trabajar en esta PC", QMessageBox.ButtonRole.DestructiveRole)
+        caja.addButton("Salir", QMessageBox.ButtonRole.RejectRole)
+        caja.exec()
+        if caja.clickedButton() == reintentar:
+            if os.path.isdir(rutas.CARPETA_COMPARTIDA):
+                # la red volvió: reiniciamos para que todo apunte a la carpeta del estudio
+                os.execv(sys.executable, [sys.executable] + sys.argv)
+            continue
+        if caja.clickedButton() == local:
+            return True
+        return False
+    return True
+
+
 def main():
-    log.info("Iniciando IUSer %s | datos: %s | documentos: %s", VERSION, rutas.DATOS, rutas.DOCUMENTOS)
+    log.info("Iniciando IUSer %s | datos: %s | base: %s | compartida: %s", VERSION, rutas.DATOS, rutas.RUTA_DB,
+             rutas.USANDO_COMPARTIDA)
     from PyQt6.QtWidgets import QApplication
     from PyQt6.QtGui import QIcon
-    import base_datos
-    import main_window
+    from PyQt6 import QtWebEngineWidgets  # noqa: F401  (tiene que cargarse antes que QApplication)
+    import estilos
 
+    app = QApplication(sys.argv)
+    estilos.aplicar(app)
+    app.setApplicationName("IUSer")
+    app.setApplicationVersion(VERSION)
+    app.setWindowIcon(QIcon(os.path.join(rutas.ASSETS, "logo.png")))
+
+    if not _verificar_carpeta_compartida(app):
+        return 0
+
+    import base_datos
     try:
         base_datos.hacer_backup()  # copia de seguridad automática en %APPDATA%\IUSer\backups
     except Exception:
         log.exception("No se pudo hacer la copia de seguridad")
 
-    app = QApplication(sys.argv)
-    import estilos
-    estilos.aplicar(app)  # paleta C y hoja de estilos global
-    app.setApplicationName("IUSer")
-    app.setApplicationVersion(VERSION)
-    app.setWindowIcon(QIcon(os.path.join(rutas.ASSETS, "logo.png")))
+    import dialogo_usuarios
+    if not dialogo_usuarios.asegurar_usuario():
+        return 0
 
+    import main_window
     window = main_window.MainWindow()
     window.show()
     log.info("Ventana principal cargada")
-    sys.exit(app.exec())
+    return app.exec()
 
 
 if __name__ == "__main__":
@@ -92,7 +128,7 @@ if __name__ == "__main__":
         import capturas
         sys.exit(capturas.ejecutar(os.path.abspath(destino)))
     try:
-        main()
+        sys.exit(main())
     except SystemExit:
         raise
     except Exception:

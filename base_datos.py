@@ -23,14 +23,19 @@ BACKUPS_A_CONSERVAR = 15
 # Versiones anteriores guardaban la base al lado del código. Si existe y todavía no hay
 # base nueva, se copia (no se mueve: la original queda como respaldo).
 _RUTA_DB_VIEJA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "iuser_database.db")
-if os.path.exists(_RUTA_DB_VIEJA) and not os.path.exists(RUTA_DB) \
+if not rutas.USANDO_COMPARTIDA and os.path.exists(_RUTA_DB_VIEJA) and not os.path.exists(RUTA_DB) \
         and os.path.abspath(_RUTA_DB_VIEJA) != os.path.abspath(RUTA_DB):
     shutil.copy2(_RUTA_DB_VIEJA, RUTA_DB)
 
 
 def conectar():
-    conn = sqlite3.connect(RUTA_DB)
+    # timeout: si otro abogado del estudio está guardando en la base compartida, esperamos
+    # hasta 20 s en lugar de fallar. journal DELETE (no WAL): WAL no funciona en carpetas de red.
+    conn = sqlite3.connect(RUTA_DB, timeout=20)
     conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA busy_timeout = 20000")
+    if rutas.USANDO_COMPARTIDA:
+        conn.execute("PRAGMA journal_mode = DELETE")
     return conn
 
 
@@ -148,12 +153,75 @@ def _migracion_4_estado_expediente(conn):
     conn.execute("UPDATE expedientes SET estado='En trámite' WHERE estado IS NULL OR estado=''")
 
 
+def _migracion_5_estudio_listados_partes(conn):
+    """Versión 0.6: usuarios y estudio, etiquetas, listados guardados, historial de consultas,
+    partes con sus representantes, liquidaciones, objeto del juicio y a quién representamos."""
+    conn.execute('''CREATE TABLE IF NOT EXISTS usuarios (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        nombre TEXT NOT NULL, matricula TEXT, telefono TEXT, email TEXT, domicilio TEXT,
+        domicilio_electronico TEXT, mensaje_bienvenida TEXT,
+        usar_membrete INTEGER DEFAULT 1, posicion TEXT DEFAULT 'Derecha', activo INTEGER DEFAULT 1)''')
+    conn.execute('''CREATE TABLE IF NOT EXISTS estudio (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        nombre TEXT, domicilio TEXT, telefono TEXT, email TEXT, cuit TEXT, sitio TEXT)''')
+    conn.execute("INSERT OR IGNORE INTO estudio (id, nombre) VALUES (1, '')")
+    # El perfil único de versiones anteriores pasa a ser el primer usuario
+    if conn.execute("SELECT count(*) FROM usuarios").fetchone()[0] == 0:
+        viejo = conn.execute("SELECT nombre, matricula, telefono, email, domicilio, usar_membrete, posicion "
+                             "FROM usuario ORDER BY id LIMIT 1").fetchone()
+        if viejo and (viejo[0] or "").strip():
+            conn.execute("INSERT INTO usuarios (nombre, matricula, telefono, email, domicilio, usar_membrete, posicion) "
+                         "VALUES (?, ?, ?, ?, ?, ?, ?)", viejo)
+
+    conn.execute("CREATE TABLE IF NOT EXISTS etiquetas (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                 "nombre TEXT UNIQUE NOT NULL, color TEXT DEFAULT '#E3EEF7')")
+    conn.execute("CREATE TABLE IF NOT EXISTS expediente_etiquetas (id_exp INTEGER, id_etiqueta INTEGER, "
+                 "PRIMARY KEY (id_exp, id_etiqueta))")
+    conn.execute("CREATE TABLE IF NOT EXISTS listados (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                 "nombre TEXT NOT NULL, criterios TEXT NOT NULL, orden INTEGER DEFAULT 0)")
+    conn.execute("CREATE TABLE IF NOT EXISTS historial (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                 "id_exp INTEGER, fecha_hora TEXT, id_usuario INTEGER)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_historial_fecha ON historial(fecha_hora)")
+
+    conn.execute('''CREATE TABLE IF NOT EXISTS partes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, id_exp INTEGER NOT NULL,
+        rol TEXT, nombre TEXT, documento TEXT, domicilio_real TEXT, domicilio_constituido TEXT,
+        domicilio_electronico TEXT, localidad TEXT, telefono TEXT, email TEXT,
+        principal INTEGER DEFAULT 0, notas TEXT)''')
+    conn.execute('''CREATE TABLE IF NOT EXISTS representantes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, id_parte INTEGER NOT NULL,
+        nombre TEXT, caracter TEXT, matricula TEXT, domicilio_constituido TEXT,
+        domicilio_electronico TEXT, telefono TEXT, email TEXT)''')
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_partes_exp ON partes(id_exp)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_repr_parte ON representantes(id_parte)")
+
+    conn.execute('''CREATE TABLE IF NOT EXISTS liquidaciones (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, id_exp INTEGER, id_mov INTEGER,
+        titulo TEXT, fecha TEXT, datos TEXT, total REAL)''')
+
+    _agregar_columna(conn, "expedientes", "objeto", "TEXT")
+    _agregar_columna(conn, "expedientes", "cliente_rol", "TEXT DEFAULT 'Actor/a'")
+    _agregar_columna(conn, "movimientos", "id_usuario", "INTEGER")
+
+    # Actor y demandado de cada expediente pasan a la tabla de partes (como partes principales)
+    for fila in conn.execute("SELECT id, act_nom, act_cuit, act_dom, act_loc, act_tel, act_mail, "
+                             "dem_nom, dem_cuit, dem_dom, dem_loc, dem_tel, dem_mail FROM expedientes").fetchall():
+        id_exp = fila[0]
+        if conn.execute("SELECT count(*) FROM partes WHERE id_exp=?", (id_exp,)).fetchone()[0]:
+            continue
+        for rol, datos in (("Actor/a", fila[1:7]), ("Demandado/a", fila[7:13])):
+            if (datos[0] or "").strip():
+                conn.execute("INSERT INTO partes (id_exp, rol, nombre, documento, domicilio_real, localidad, telefono, "
+                             "email, principal) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)", (id_exp, rol, *datos))
+
+
 MIGRACIONES = [
     _migracion_1_estructura_inicial,
     _migracion_2_escritos_word,
     _migracion_3_tipos_de_movimiento,
     _migracion_4_estado_expediente,
-    # _migracion_5_lo_que_sigue,
+    _migracion_5_estudio_listados_partes,
+    # _migracion_6_lo_que_sigue,
 ]
 
 
@@ -233,16 +301,35 @@ def buscar_expedientes(filtro="", estado=None):
 
 
 def obtener_perfil():
-    conn = conectar()
-    try:
-        fila = conn.execute("SELECT nombre, matricula, telefono, email, domicilio, usar_membrete, posicion "
-                            "FROM usuario ORDER BY id LIMIT 1").fetchone()
-    finally:
-        conn.close()
+    """Datos del abogado que usa esta PC (para membrete, plantillas y saludo).
+    Mantiene las mismas claves que en versiones anteriores, más las del estudio."""
     claves = ["nombre", "matricula", "telefono", "email", "domicilio", "usar_membrete", "posicion"]
-    if not fila:
-        return dict.fromkeys(claves, "") | {"usar_membrete": 1, "posicion": "Derecha"}
-    return {k: (v if v is not None else "") for k, v in zip(claves, fila)}
+    perfil = dict.fromkeys(claves, "") | {"usar_membrete": 1, "posicion": "Derecha"}
+    try:
+        import usuarios
+        u = usuarios.actual()
+        est = usuarios.estudio()
+    except sqlite3.OperationalError:
+        u, est = None, {}
+    if u:
+        perfil.update({k: u.get(k, "") for k in claves})
+        perfil["domicilio_electronico"] = u.get("domicilio_electronico", "")
+        perfil["mensaje_bienvenida"] = u.get("mensaje_bienvenida", "")
+        perfil["id"] = u["id"]
+    else:
+        conn = conectar()
+        try:
+            fila = conn.execute("SELECT nombre, matricula, telefono, email, domicilio, usar_membrete, posicion "
+                                "FROM usuario ORDER BY id LIMIT 1").fetchone()
+        finally:
+            conn.close()
+        if fila:
+            perfil.update({k: (v if v is not None else "") for k, v in zip(claves, fila)})
+    for k, v in (est or {}).items():
+        perfil[f"estudio_{k}"] = v or ""
+    if perfil.get("usar_membrete") in ("", None):
+        perfil["usar_membrete"] = 1
+    return perfil
 
 
 # ==========================================
@@ -342,9 +429,18 @@ def obtener_contexto(id_exp=None):
                         if org.get(clave):
                             ctx[f"juzgado_{clave}"] = org[clave]
     perfil = obtener_perfil()
-    for clave in ("nombre", "matricula", "telefono", "email", "domicilio"):
+    for clave in ("nombre", "matricula", "telefono", "email", "domicilio", "domicilio_electronico"):
         if perfil.get(clave):
             ctx[f"abogado_{clave}"] = perfil[clave]
+    for clave in ("nombre", "domicilio", "telefono", "email", "cuit"):
+        if perfil.get(f"estudio_{clave}"):
+            ctx[f"estudio_{clave}"] = perfil[f"estudio_{clave}"]
+    if id_exp:
+        try:
+            import partes
+            ctx.update(partes.variables_para_plantillas(id_exp))
+        except Exception:
+            pass
     return ctx
 
 

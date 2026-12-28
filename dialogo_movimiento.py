@@ -351,3 +351,60 @@ class DialogoColores(QDialog):
         for origen, est in self.estado.items():
             estilos.guardar_estilo_origen(origen, est)
         self.accept()
+
+
+# ==========================================
+# SEPARADOR DE ETAPA PROCESAL
+# ==========================================
+ETAPAS_FRECUENTES = ["ETAPA INTRODUCTORIA (DEMANDA Y CONTESTACIÓN)", "AUDIENCIA PRELIMINAR", "ETAPA PROBATORIA",
+                     "ALEGATOS", "SENTENCIA DE PRIMERA INSTANCIA", "RECURSOS / SEGUNDA INSTANCIA",
+                     "EJECUCIÓN DE SENTENCIA", "MEDIDAS CAUTELARES", "MEDIACIÓN / CONCILIACIÓN", "HONORARIOS"]
+ESTADO_SUGERIDO = {"ETAPA PROBATORIA": "En prueba", "AUDIENCIA PRELIMINAR": "Audiencia", "ALEGATOS": "Para sentencia",
+                   "SENTENCIA DE PRIMERA INSTANCIA": "Con sentencia"}
+
+
+class DialogoEtapa(QDialog):
+    """Un movimiento sin contenido que marca el comienzo de una etapa del proceso."""
+    def __init__(self, id_exp, movimiento=None, parent=None):
+        super().__init__(parent)
+        self.id_exp = id_exp
+        self.mov = movimiento
+        self.setWindowTitle("Separador de etapa")
+        self.resize(500, 220)
+        lay = QVBoxLayout(self)
+        ayuda = QLabel("Marca dónde empieza una etapa del proceso. Se ve como una franja en la lista de movimientos, "
+                       "ordenada por fecha como cualquier otro movimiento.")
+        ayuda.setWordWrap(True)
+        estilos.rol(ayuda, "ayuda")
+        lay.addWidget(ayuda)
+        form = QFormLayout()
+        self.cmb = QComboBox()
+        self.cmb.setEditable(True)
+        self.cmb.addItems(ETAPAS_FRECUENTES)
+        self.cmb.setCurrentText((movimiento or {}).get("titulo") or "ETAPA PROBATORIA")
+        self.cmb.setToolTip("Elegí una etapa o escribí la tuya")
+        self.fecha = campo_fecha((movimiento or {}).get("fecha"))
+        self.chk_estado = QCheckBox("Actualizar el estado del expediente")
+        self.chk_estado.setToolTip("Por ejemplo: al marcar ETAPA PROBATORIA, el estado pasa a 'En prueba'")
+        self.chk_estado.setChecked(not movimiento)
+        form.addRow("Etapa:", self.cmb)
+        form.addRow("Desde:", self.fecha)
+        lay.addLayout(form)
+        lay.addWidget(self.chk_estado)
+        lay.addLayout(_botonera(self, "Guardar", self.guardar))
+
+    def guardar(self):
+        titulo = self.cmb.currentText().strip().upper()
+        if not titulo:
+            return
+        fecha = self.fecha.date().toString("dd/MM/yyyy")
+        if self.mov:
+            base_datos.actualizar_movimiento(self.mov["id"], titulo=titulo, fecha=fecha)
+        else:
+            base_datos.crear_movimiento(self.id_exp, "etapa", titulo, "Otros", fecha)
+        if self.chk_estado.isChecked() and titulo in ESTADO_SUGERIDO:
+            conn = base_datos.conectar()
+            conn.execute("UPDATE expedientes SET estado=? WHERE id=?", (ESTADO_SUGERIDO[titulo], self.id_exp))
+            conn.commit()
+            conn.close()
+        self.accept()

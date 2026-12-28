@@ -9,7 +9,7 @@ from PyQt6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QH
                              QMessageBox, QMenuBar, QCheckBox, QTabBar, QListWidget, 
                              QGridLayout, QHeaderView, QGraphicsDropShadowEffect)
 from PyQt6.QtCore import Qt, QUrl, QSettings, QTimer
-from PyQt6.QtGui import QTextCharFormat, QFont, QColor, QAction, QDesktopServices, QPixmap, QPainter, QPen, QIcon
+from PyQt6.QtGui import QShortcut, QKeySequence, QTextCharFormat, QFont, QColor, QAction, QDesktopServices, QPixmap, QPainter, QPen, QIcon
 
 # Importaciones de tu arquitectura
 import base_datos
@@ -22,6 +22,12 @@ from agenda_view import VentanaAgenda
 from dialogo_organismos import DialogoOrganismos
 from dialogo_movimiento import DialogoColores
 from inicio_view import PanelInicio
+from dialogo_listados import DialogoFiltros, DialogoHistorial, DialogoEtiquetas, exportar as exportar_listado
+import listados
+import usuarios
+from dialogo_ficha import DialogoFicha
+from dialogo_usuarios import DialogoPerfil, DialogoEstudio, DialogoElegirUsuario
+import partes as partes_mod
 from widgets import CalendarioAnilladoWidget, etiqueta_estado, separador
 from datetime import datetime
 
@@ -215,6 +221,7 @@ class MainWindow(QMainWindow):
             self._agregar_pagina(clave, self._pagina_proximamente(titulo, texto))
 
         self.actualizar_lista()
+        self.pintar_listados_laterales()
         self.ir_a("inicio")
         # El aviso de vencimientos se muestra recién cuando la ventana ya está a la vista
         if not MainWindow.MODO_AUTOMATICO:
@@ -233,8 +240,15 @@ class MainWindow(QMainWindow):
 
         logo = QLabel("IUSer")
         estilos.rol(logo, "logo")
-        logo.setContentsMargins(8, 0, 0, 14)
+        logo.setContentsMargins(8, 0, 0, 0)
         lay.addWidget(logo)
+        self.lbl_estudio = QLabel(usuarios.estudio().get("nombre") or "")
+        estilos.rol(self.lbl_estudio, "ayuda")
+        self.lbl_estudio.setWordWrap(True)
+        self.lbl_estudio.setContentsMargins(9, 0, 0, 10)
+        self.lbl_estudio.setVisible(bool(self.lbl_estudio.text()))
+        lay.addWidget(self.lbl_estudio)
+        lay.addSpacing(4)
 
         self.grupo_nav = QButtonGroup(self)
         self.grupo_nav.setExclusive(True)
@@ -266,6 +280,19 @@ class MainWindow(QMainWindow):
 
         lay.addSpacing(10)
         lay.addWidget(separador())
+        lay.addSpacing(6)
+        lbl_l = QLabel("LISTADOS")
+        estilos.rol(lbl_l, "seccion")
+        lbl_l.setContentsMargins(10, 0, 0, 2)
+        lbl_l.setToolTip("Tus listados guardados, con la cantidad de expedientes que cumple cada uno.\n"
+                         "Se arman desde Expedientes → Filtros.")
+        lay.addWidget(lbl_l)
+        self.panel_listados = QVBoxLayout()
+        self.panel_listados.setSpacing(0)
+        lay.addLayout(self.panel_listados)
+
+        lay.addSpacing(10)
+        lay.addWidget(separador())
         lay.addSpacing(10)
         boton("clientes", "Clientes", "Próximamente", pronto=True)
         boton("plazos", "Plazos", "Próximamente: calculadora de plazos procesales", pronto=True)
@@ -283,13 +310,29 @@ class MainWindow(QMainWindow):
 
         perfil = base_datos.obtener_perfil()
         nombre = (perfil.get("nombre") or "").strip()
-        self.lbl_usuario = QLabel(nombre or "Completá tu perfil")
+        self.lbl_usuario = QLabel((nombre or "Completá tu perfil") + ("  ·  red del estudio" if rutas.USANDO_COMPARTIDA else ""))
         estilos.rol(self.lbl_usuario, "ayuda")
         self.lbl_usuario.setContentsMargins(12, 4, 0, 0)
         self.lbl_usuario.setWordWrap(True)
         lay.addWidget(self.lbl_usuario)
 
         self.layout_principal.addWidget(barra)
+
+    def pintar_listados_laterales(self):
+        while self.panel_listados.count():
+            w = self.panel_listados.takeAt(0).widget()
+            if w:
+                w.hide()
+                w.setParent(None)
+                w.deleteLater()
+        for l in getattr(self, "_listados", [])[:9]:
+            n = len(listados.filtrar(l["criterios"]))
+            b = QPushButton(f"{l['nombre']}   {n}")
+            b.setToolTip(listados.describir(l["criterios"]) or l["nombre"])
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            estilos.variante(b, "subnav")
+            b.clicked.connect(lambda _=False, i=l["id"]: self.aplicar_listado(i))
+            self.panel_listados.addWidget(b)
 
     def _agregar_pagina(self, clave, widget):
         contenedor = widget
@@ -321,6 +364,7 @@ class MainWindow(QMainWindow):
             return
         if clave == "inicio":
             self.panel_inicio.refrescar()
+            self.cargar_listados(elegir_id=self.cmb_listado.currentData())
         elif clave == "agenda":
             self.agenda_abierta.refrescar_tareas()
             self.agenda_abierta.cargar_expedientes_combo()
@@ -330,7 +374,11 @@ class MainWindow(QMainWindow):
 
     def mostrar_menu_configuracion(self):
         menu = QMenu(self)
-        menu.addAction("Mi perfil y membrete...", self.abrir_perfil)
+        menu.addAction("Mi perfil, membrete y bienvenida...", self.abrir_perfil)
+        menu.addAction("Estudio, integrantes y carpeta compartida...", self.abrir_estudio)
+        menu.addAction("Cambiar de usuario...", self.cambiar_usuario)
+        menu.addAction("Historial de expedientes consultados...", self.abrir_historial)
+        menu.addSeparator()
         menu.addAction("Accesos rápidos...", self.abrir_config_enlaces)
         menu.addAction("Colores del expediente...", lambda: DialogoColores(self).exec())
         menu.addSeparator()
@@ -380,12 +428,26 @@ class MainWindow(QMainWindow):
             self.settings.setValue("cod4_nom", "Constitución Nacional")
             self.settings.setValue("cod4_url", "http://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/804/norma.htm")
 
+    def _refrescar_usuario(self):
+        nombre = (base_datos.obtener_perfil().get("nombre") or "").strip()
+        self.lbl_usuario.setText((nombre or "Completá tu perfil") + ("  ·  red del estudio" if rutas.USANDO_COMPARTIDA else ""))
+        est = usuarios.estudio().get("nombre") or ""
+        self.lbl_estudio.setText(est)
+        self.lbl_estudio.setVisible(bool(est))
+        self.panel_inicio.refrescar()
+
     def abrir_perfil(self):
-        dlg = VentanaPerfil(self)
-        if dlg.exec():
-            nombre = (base_datos.obtener_perfil().get("nombre") or "").strip()
-            self.lbl_usuario.setText(nombre or "Completá tu perfil")
-            self.panel_inicio.refrescar()
+        u = usuarios.actual()
+        if DialogoPerfil(u["id"] if u else None, self).exec():
+            self._refrescar_usuario()
+
+    def abrir_estudio(self):
+        if DialogoEstudio(self).exec():
+            self._refrescar_usuario()
+
+    def cambiar_usuario(self):
+        if DialogoElegirUsuario(self).exec():
+            self._refrescar_usuario()
 
     def abrir_config_enlaces(self):
         dlg = VentanaConfigEnlaces(self)
@@ -412,72 +474,99 @@ class MainWindow(QMainWindow):
             msg.setText(texto_html)
             msg.exec()
 
+    # Columnas del listado de causas
+    COL_CHK, COL_NRO, COL_CAR, COL_EST, COL_ETQ, COL_ULT, COL_ACC, COL_ID = range(8)
+
     def setup_panel_derecho(self):
         self.panel_der = QWidget()
         layout_principal = QVBoxLayout(self.panel_der)
-        layout_principal.setContentsMargins(0, 0, 0, 0) 
+        layout_principal.setContentsMargins(0, 0, 0, 0)
 
         self.tabs = QTabWidget()
         self.tabs.setTabsClosable(True)
         self.tabs.tabCloseRequested.connect(self.cerrar_pestana)
-        
         self.tabs.setDocumentMode(False)
-
         layout_principal.addWidget(self.tabs)
+
+        self.criterios = {}           # filtros activos del listado
+        self.listado_activo = None    # listado guardado elegido (dict) o None
 
         self.tab_grilla = QWidget()
         layout_grilla = QVBoxLayout(self.tab_grilla)
         layout_grilla.setContentsMargins(14, 14, 14, 14)
-        layout_grilla.setSpacing(10)
+        layout_grilla.setSpacing(8)
 
         barra_sup = QHBoxLayout()
+        barra_sup.setSpacing(8)
+        self.buscador = QLineEdit()
+        self.buscador.setPlaceholderText("Buscar por carátula, número, partes o letrados...")
+        self.buscador.setToolTip("Filtra la lista mientras escribís")
+        self.buscador.setClearButtonEnabled(True)
+        self.buscador.setMinimumWidth(260)
+        estilos.rol(self.buscador, "buscador")
+        self.buscador.textChanged.connect(self.actualizar_lista)
+
+        self.cmb_listado = QComboBox()
+        self.cmb_listado.setMinimumWidth(230)
+        self.cmb_listado.setToolTip("Listados guardados: combinaciones de filtros que se actualizan solas")
+        self.cmb_listado.currentIndexChanged.connect(self._elegir_listado)
+
+        btn_filtros = QPushButton("Filtros...")
+        btn_filtros.setToolTip("Armar un listado: por localidad, juzgado, estado, etiquetas, inactividad...")
+        btn_filtros.clicked.connect(self.abrir_filtros)
+
         self.btn_nuevo = QPushButton("+  Nuevo expediente")
         self.btn_nuevo.setToolTip("Cargar la ficha de un expediente nuevo")
         estilos.variante(self.btn_nuevo, "primario")
         self.btn_nuevo.clicked.connect(self.formulario_expediente)
 
-        # --- BOTÓN PARA BORRADO MULTIPLE (LOTE) ---
+        barra_sup.addWidget(self.buscador, 1)
+        barra_sup.addWidget(self.cmb_listado)
+        barra_sup.addWidget(btn_filtros)
+        barra_sup.addWidget(self.btn_nuevo)
+        layout_grilla.addLayout(barra_sup)
+
+        # Línea con los filtros activos y acciones sobre el listado
+        barra_filtros = QHBoxLayout()
+        self.lbl_filtros = QLabel("")
+        estilos.rol(self.lbl_filtros, "ayuda")
+        self.lbl_filtros.setWordWrap(True)
+        self.btn_quitar_filtros = QPushButton("Quitar filtros")
+        estilos.variante(self.btn_quitar_filtros, "enlace")
+        self.btn_quitar_filtros.clicked.connect(self.quitar_filtros)
+        btn_exportar = QPushButton("Exportar")
+        btn_exportar.setToolTip("Guardar el listado que se ve en PDF o Excel")
+        btn_exportar.clicked.connect(self.exportar_listado)
+        btn_historial = QPushButton("Historial")
+        btn_historial.setToolTip("Expedientes que consultaste (Ctrl+H)")
+        btn_historial.clicked.connect(self.abrir_historial)
         self.btn_borrar_lote = QPushButton("Borrar marcados")
         estilos.variante(self.btn_borrar_lote, "peligro")
         self.btn_borrar_lote.clicked.connect(self.borrar_expedientes_seleccionados)
         self.btn_borrar_lote.setToolTip("Eliminar todos los expedientes con la casilla marcada")
-        
-        self.buscador = QLineEdit()
-        self.buscador.setPlaceholderText("Buscar por carátula, número, actor o demandado...")
-        self.buscador.setToolTip("Filtra la lista mientras escribís")
-        self.buscador.setClearButtonEnabled(True)
-        estilos.rol(self.buscador, "buscador")
-        self.buscador.textChanged.connect(self.actualizar_lista)
-
-        self.cmb_estado = QComboBox()
-        self.cmb_estado.addItems(["Todos los estados", "Activos (sin archivados)"] + estilos.ESTADOS)
-        self.cmb_estado.setToolTip("Filtrar el listado por estado del expediente")
-        self.cmb_estado.currentIndexChanged.connect(self.actualizar_lista)
-
-        barra_sup.addWidget(self.buscador, 1)
-        barra_sup.addWidget(self.cmb_estado)
-        barra_sup.addWidget(self.btn_borrar_lote)
-        barra_sup.addWidget(self.btn_nuevo)
-        layout_grilla.addLayout(barra_sup)
+        barra_filtros.addWidget(self.lbl_filtros, 1)
+        barra_filtros.addWidget(self.btn_quitar_filtros)
+        barra_filtros.addWidget(btn_exportar)
+        barra_filtros.addWidget(btn_historial)
+        barra_filtros.addWidget(self.btn_borrar_lote)
+        layout_grilla.addLayout(barra_filtros)
+        QShortcut(QKeySequence("Ctrl+H"), self).activated.connect(self.abrir_historial)
+        QShortcut(QKeySequence("Ctrl+F"), self).activated.connect(lambda: (self.ir_a("expedientes"), self.tabs.setCurrentIndex(0), self.buscador.setFocus()))
 
         self.tree = QTreeWidget()
-        # --- 5 COLUMNAS: AHORA INCLUYE CHECKBOX ---
-        self.tree.setColumnCount(6)
-        self.tree.setHeaderLabels(["", "N° de expediente", "Carátula", "Estado", "", "ID"])
+        self.tree.setColumnCount(8)
+        self.tree.setHeaderLabels(["", "N° de expediente", "Carátula", "Estado", "Etiquetas", "Últ. mov.", "", "ID"])
         self.tree.setRootIsDecorated(False)
         self.tree.setUniformRowHeights(True)
+        self.tree.setSortingEnabled(True)
         self.tree.header().setStretchLastSection(False)
-        self.tree.header().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
-        self.tree.setColumnWidth(0, 40)
-        self.tree.setColumnWidth(1, 140)
-        self.tree.setColumnWidth(2, 450)
-        self.tree.setColumnWidth(3, 130)
-        self.tree.setColumnWidth(4, 80)
-        self.tree.hideColumn(5)
-        
+        self.tree.header().setSectionResizeMode(self.COL_CAR, QHeaderView.ResizeMode.Stretch)
+        for col, ancho in [(self.COL_CHK, 36), (self.COL_NRO, 135), (self.COL_EST, 120), (self.COL_ETQ, 150),
+                           (self.COL_ULT, 90), (self.COL_ACC, 72)]:
+            self.tree.setColumnWidth(col, ancho)
+        self.tree.hideColumn(self.COL_ID)
         self.tree.setAlternatingRowColors(True)
         self.tree.itemDoubleClicked.connect(self.abrir_carpeta)
-        
         self.tree.itemSelectionChanged.connect(self.manejar_seleccion_cambiada)
         layout_grilla.addWidget(self.tree)
 
@@ -486,64 +575,142 @@ class MainWindow(QMainWindow):
         self.panel_inf.setFixedHeight(84)
         layout_inf = QVBoxLayout(self.panel_inf)
         layout_inf.setContentsMargins(12, 8, 12, 8)
-        self.lbl_previa = QLabel("Seleccione un expediente para ver detalles...")
+        self.lbl_previa = QLabel("Seleccioná un expediente para ver sus datos. Doble clic abre la carpeta.")
         estilos.rol(self.lbl_previa, "subtitulo")
         layout_inf.addWidget(self.lbl_previa)
         layout_grilla.addWidget(self.panel_inf)
 
         self.tabs.addTab(self.tab_grilla, "Listado de causas")
         self.tabs.tabBar().setTabButton(0, QTabBar.ButtonPosition.RightSide, None)
+        self.cargar_listados()
+
+    # ------------------------------------------
+    # LISTADOS (filtros guardados)
+    # ------------------------------------------
+    def cargar_listados(self, elegir_id=None):
+        self.cmb_listado.blockSignals(True)
+        self.cmb_listado.clear()
+        self.cmb_listado.addItem("Todos los expedientes", None)
+        self._listados = listados.listados()
+        for l in self._listados:
+            self.cmb_listado.addItem(f"{l['nombre']}  ({len(listados.filtrar(l['criterios']))})", l["id"])
+        if elegir_id:
+            idx = self.cmb_listado.findData(elegir_id)
+            self.cmb_listado.setCurrentIndex(max(idx, 0))
+        self.cmb_listado.blockSignals(False)
+        if hasattr(self, "panel_listados"):
+            self.pintar_listados_laterales()
+
+    def _elegir_listado(self, _indice=None):
+        id_l = self.cmb_listado.currentData()
+        self.listado_activo = next((l for l in getattr(self, "_listados", []) if l["id"] == id_l), None)
+        self.criterios = dict(self.listado_activo["criterios"]) if self.listado_activo else {}
+        self.actualizar_lista()
+
+    def aplicar_listado(self, id_listado):
+        self.ir_a("expedientes")
+        self.tabs.setCurrentIndex(0)
+        idx = self.cmb_listado.findData(id_listado)
+        if idx >= 0:
+            self.cmb_listado.setCurrentIndex(idx)
+            self._elegir_listado()
+
+    def abrir_filtros(self):
+        dlg = DialogoFiltros(self.criterios, self,
+                             nombre_listado=self.listado_activo["nombre"] if self.listado_activo else None,
+                             id_listado=self.listado_activo["id"] if self.listado_activo else None)
+        if dlg.exec():
+            self.criterios = dlg.criterios
+            if dlg.id_listado:
+                self.cargar_listados(elegir_id=dlg.id_listado)
+                self.listado_activo = next((l for l in self._listados if l["id"] == dlg.id_listado), None)
+            else:
+                self.cmb_listado.blockSignals(True)
+                self.cmb_listado.setCurrentIndex(0)
+                self.cmb_listado.blockSignals(False)
+                self.listado_activo = None
+            self.actualizar_lista()
+
+    def quitar_filtros(self):
+        self.criterios = {}
+        self.listado_activo = None
+        self.cmb_listado.blockSignals(True)
+        self.cmb_listado.setCurrentIndex(0)
+        self.cmb_listado.blockSignals(False)
+        self.buscador.clear()
+        self.actualizar_lista()
+
+    def exportar_listado(self):
+        titulo = self.listado_activo["nombre"] if self.listado_activo else "Listado de expedientes"
+        exportar_listado(self, self.filas_visibles, titulo)
+
+    def abrir_historial(self):
+        DialogoHistorial(self.abrir_carpeta_por_id, self).exec()
 
     def actualizar_lista(self):
-        # Bloqueamos eventos visuales un instante para no colapsar la UI
         self.tree.blockSignals(True)
+        self.tree.setSortingEnabled(False)
         self.tree.clear()
         self.item_previo_con_botones = None
         self.tree.blockSignals(False)
-        
-        filtro = self.buscador.text().strip()
-        idx_estado = self.cmb_estado.currentIndex()
-        estado = None if idx_estado <= 0 else ("Activos" if idx_estado == 1 else self.cmb_estado.currentText())
-        con_vencimiento = base_datos.expedientes_con_vencimiento(3)
-        # Consulta parametrizada: un apóstrofo en el buscador ya no rompe nada
-        for fila in base_datos.buscar_expedientes(filtro, estado):
-            id_exp, nro, caratula, estado_exp = fila[0], fila[1], fila[2], fila[3]
-            visible = "Vence plazo" if id_exp in con_vencimiento else estado_exp
-            item = QTreeWidgetItem(["", str(nro or ""), str(caratula or ""), visible, "", str(id_exp)])
-            item.setCheckState(0, Qt.CheckState.Unchecked) # Habilita la casilla
+
+        criterios = dict(self.criterios)
+        if self.buscador.text().strip():
+            criterios["texto"] = self.buscador.text().strip()
+        self.filas_visibles = listados.filtrar(criterios)
+        nombres_etq = {e["id"]: e for e in listados.etiquetas()}
+
+        for x in self.filas_visibles:
+            visible = "Vence plazo" if x["vence"] and x["estado"] != "Archivado" else x["estado"]
+            ultimo = x["ultimo_mov"].strftime("%d/%m/%Y") if x["ultimo_mov"] else ""
+            etqs = [nombres_etq[i]["nombre"] for i in x["etiquetas"] if i in nombres_etq]
+            item = QTreeWidgetItem(["", x["nro_exp"], x["caratula"], visible, ", ".join(etqs), ultimo, "", str(x["id"])])
+            item.setCheckState(self.COL_CHK, Qt.CheckState.Unchecked)
             fondo, texto, _borde = estilos.color_estado(visible)
-            item.setForeground(3, QColor(texto))
+            item.setForeground(self.COL_EST, QColor(texto))
             if visible != "En trámite":
-                item.setBackground(3, QColor(fondo))
+                item.setBackground(self.COL_EST, QColor(fondo))
             if visible == "Archivado":
-                for col in (1, 2):
+                for col in (self.COL_NRO, self.COL_CAR):
                     item.setForeground(col, QColor(estilos.TEXTO_DESHABILITADO))
-            item.setToolTip(3, "Hay un vencimiento en los próximos 3 días" if visible == "Vence plazo" else f"Estado: {visible}")
+            if x["etiquetas"] and x["etiquetas"][0] in nombres_etq:
+                item.setBackground(self.COL_ETQ, QColor(nombres_etq[x["etiquetas"][0]]["color"]))
+            item.setToolTip(self.COL_EST, "Hay un vencimiento en los próximos 3 días" if visible == "Vence plazo" else f"Estado: {visible}")
+            if x["dias_sin_mov"] is not None:
+                item.setToolTip(self.COL_ULT, f"Hace {x['dias_sin_mov']} días")
+                if x["dias_sin_mov"] > 60 and x["estado"] not in ("Archivado", "Con sentencia"):
+                    item.setForeground(self.COL_ULT, QColor(estilos.ALERTA_TEXTO))
+            item.setToolTip(self.COL_CAR, x["caratula"])
             self.tree.addTopLevelItem(item)
+        self.tree.setSortingEnabled(True)
+
+        descripcion = listados.describir(criterios)
+        n = len(self.filas_visibles)
+        prefijo = f"{self.listado_activo['nombre']}: " if self.listado_activo else ""
+        self.lbl_filtros.setText(f"{n} expediente{'s' if n != 1 else ''}" +
+                                 (f"  ·  {prefijo}{descripcion}" if (descripcion or prefijo) else ""))
+        self.btn_quitar_filtros.setVisible(bool(criterios or self.listado_activo))
 
     def manejar_seleccion_cambiada(self):
         item = self.tree.currentItem()
-        
+
         if self.item_previo_con_botones and self.item_previo_con_botones != item:
-            self.tree.removeItemWidget(self.item_previo_con_botones, 4)
+            self.tree.removeItemWidget(self.item_previo_con_botones, self.COL_ACC)
             self.item_previo_con_botones = None
-            
+
         if not item:
-            self.lbl_previa.setText("Seleccione un expediente para ver detalles...")
+            self.lbl_previa.setText("Seleccioná un expediente para ver sus datos. Doble clic abre la carpeta.")
             return
 
-        id_exp = item.text(5)
+        id_exp = item.text(self.COL_ID)
         conn = base_datos.conectar()
         res = conn.execute("SELECT caratula, juzgado, COALESCE(estado,'En trámite'), proximo_paso FROM expedientes WHERE id=?", (id_exp,)).fetchone()
         conn.close()
-        if res: 
+        if res:
             juzgado_db = res[1] or ""
-            if " | " in juzgado_db:
-                juz_mostrar = juzgado_db.replace(" | ", " - ")
-            else:
-                juz_mostrar = juzgado_db
-            partes = [x.strip() for x in juzgado_db.split("|")]
-            org = juzgados.buscar(partes[-1], partes[0] if len(partes) > 1 else None)
+            juz_mostrar = juzgado_db.replace(" | ", " - ")
+            partes_juz = [x.strip() for x in juzgado_db.split("|")]
+            org = juzgados.buscar(partes_juz[-1], partes_juz[0] if len(partes_juz) > 1 else None)
             contacto = ""
             if org:
                 datos = " · ".join(x for x in (org.get("domicilio"), org.get("telefono"), org.get("email")) if x)
@@ -559,26 +726,26 @@ class MainWindow(QMainWindow):
         layout_btn.setAlignment(Qt.AlignmentFlag.AlignRight)
 
         btn_editar = QPushButton("✎")
-        btn_editar.setToolTip("Editar Ficha del Expediente")
+        btn_editar.setToolTip("Editar la ficha del expediente")
         btn_editar.setFixedSize(28, 24)
         estilos.variante(btn_editar, "icono")
         btn_editar.clicked.connect(lambda: self.editar_expediente_seleccionado(item))
 
         btn_borrar = QPushButton("✕")
-        btn_borrar.setToolTip("Eliminar Expediente del Sistema")
+        btn_borrar.setToolTip("Eliminar el expediente del sistema")
         btn_borrar.setFixedSize(28, 24)
         estilos.variante(btn_borrar, "icono", tono="peligro")
         btn_borrar.clicked.connect(lambda: self.eliminar_expediente_seleccionado(item))
 
         layout_btn.addWidget(btn_editar)
         layout_btn.addWidget(btn_borrar)
-        
-        self.tree.setItemWidget(item, 4, container)
+
+        self.tree.setItemWidget(item, self.COL_ACC, container)
         self.item_previo_con_botones = item
 
     # --- LÓGICA ANTI-CRASH PARA BORRADO INDIVIDUAL ---
     def eliminar_expediente_seleccionado(self, item):
-        id_exp = item.text(5)
+        id_exp = item.text(self.COL_ID)
         caratula = item.text(2)
         
         confirmacion = QMessageBox.question(
@@ -614,7 +781,7 @@ class MainWindow(QMainWindow):
         items_a_borrar = []
         for i in range(self.tree.topLevelItemCount()):
             item = self.tree.topLevelItem(i)
-            if item.checkState(0) == Qt.CheckState.Checked:
+            if item.checkState(self.COL_CHK) == Qt.CheckState.Checked:
                 items_a_borrar.append(item)
 
         if not items_a_borrar:
@@ -630,7 +797,7 @@ class MainWindow(QMainWindow):
 
         if confirmacion == QMessageBox.StandardButton.Yes:
             for item in items_a_borrar:
-                id_exp = item.text(5)
+                id_exp = item.text(self.COL_ID)
                 base_datos.eliminar_expediente(id_exp)
                 
                 if str(id_exp) in self.carpetas_abiertas:
@@ -644,11 +811,15 @@ class MainWindow(QMainWindow):
             QTimer.singleShot(50, self.actualizar_lista)
 
     def abrir_carpeta(self, item, column):
-        self.abrir_carpeta_por_id(item.text(5))
+        self.abrir_carpeta_por_id(item.text(self.COL_ID))
 
     def abrir_carpeta_por_id(self, id_exp):
         id_exp = str(id_exp)
         self.ir_a("expedientes")
+        try:
+            listados.registrar_consulta(id_exp, usuarios.id_actual())
+        except Exception:
+            logging.getLogger("iuser").exception("No se pudo anotar en el historial")
         if id_exp in self.carpetas_abiertas:
             widget_carpeta = self.carpetas_abiertas[id_exp]
             idx = self.tabs.indexOf(widget_carpeta)
@@ -667,7 +838,8 @@ class MainWindow(QMainWindow):
                     if idx != -1: self.tabs.removeTab(idx)
                     del self.carpetas_abiertas[id_e]
 
-            carpeta = VentanaCarpeta(id_exp, info, callback_cerrar=al_cerrar_carpeta)
+            carpeta = VentanaCarpeta(id_exp, info, callback_cerrar=al_cerrar_carpeta,
+                                     editar_ficha=lambda i: self.formulario_expediente(id_editar=i))
             self.carpetas_abiertas[id_exp] = carpeta
             titulo_pestana = f"{info[0][:22]}…" if len(info[0]) > 22 else f"{info[0]}"
             idx = self.tabs.addTab(carpeta, titulo_pestana)
@@ -690,157 +862,19 @@ class MainWindow(QMainWindow):
         self.ir_a("agenda")
 
     def editar_expediente_seleccionado(self, item):
-        id_exp = item.text(5)
+        id_exp = item.text(self.COL_ID)
         self.formulario_expediente(id_editar=id_exp)
 
     def formulario_expediente(self, id_editar=None):
-        dlg = QDialog(self)
-        dlg.setWindowTitle("Ficha de Expediente" if not id_editar else "Editar Ficha de Expediente")
-        dlg.setWindowIcon(QIcon("assets/logo.png"))
-        dlg.resize(650, 500)
-        layout = QVBoxLayout(dlg)
-
-        tabs = QTabWidget()
-        layout.addWidget(tabs)
-
-        campos = {}
-
-        tab_gen = QWidget(); form_gen = QFormLayout(tab_gen)
-        campos['caratula'] = QLineEdit(); campos['nro_exp'] = QLineEdit()
-        
-        campos['ciudad'] = QComboBox()
-        campos['aplicacion'] = QComboBox()
-        campos['organismo'] = QComboBox()
-        campos['juzgado_manual'] = QLineEdit()
-        campos['juzgado_manual'].setPlaceholderText("Escriba el juzgado manualmente aquí...")
-        campos['juzgado_manual'].setVisible(False)
-
-        campos['ciudad'].addItems(ESTRUCTURA_JUDICIAL.keys())
-
-        def actualizar_aplicacion():
-            ciudad_sel = campos['ciudad'].currentText()
-            campos['aplicacion'].clear()
-            campos['organismo'].clear()
-
-            if "OTRO" in ciudad_sel:
-                campos['aplicacion'].setVisible(False)
-                campos['organismo'].setVisible(False)
-                campos['juzgado_manual'].setVisible(True)
-            else:
-                campos['aplicacion'].setVisible(True)
-                campos['organismo'].setVisible(True)
-                campos['juzgado_manual'].setVisible(False)
-                aplicaciones = ESTRUCTURA_JUDICIAL.get(ciudad_sel, {})
-                campos['aplicacion'].addItems(aplicaciones.keys())
-
-        def actualizar_organismo():
-            ciudad_sel = campos['ciudad'].currentText()
-            app_sel = campos['aplicacion'].currentText()
-            campos['organismo'].clear()
-            
-            if ciudad_sel in ESTRUCTURA_JUDICIAL and app_sel in ESTRUCTURA_JUDICIAL[ciudad_sel]:
-                organismos = ESTRUCTURA_JUDICIAL[ciudad_sel][app_sel]
-                campos['organismo'].addItems(organismos)
-
-        campos['ciudad'].currentTextChanged.connect(actualizar_aplicacion)
-        campos['aplicacion'].currentTextChanged.connect(actualizar_organismo)
-        actualizar_aplicacion()
-
-        campos['responsable'] = QLineEdit(); campos['fecha_inicio'] = QLineEdit(); campos['monto_reclamo'] = QLineEdit()
-        campos['estado'] = QComboBox(); campos['estado'].addItems(estilos.ESTADOS)
-        campos['estado'].setToolTip("Etapa en la que está la causa. 'Vence plazo' no se elige: aparece solo cuando hay un vencimiento cercano en la agenda.")
-        campos['proximo_paso'] = QLineEdit()
-        campos['proximo_paso'].setPlaceholderText("Ej.: Pedir apertura a prueba / Reiterar oficio al Banco")
-        campos['proximo_paso'].setToolTip("Lo próximo que hay que hacer en esta causa. Se muestra en el inicio y en el listado.")
-        
-        form_gen.addRow("Carátula:", campos['caratula'])
-        form_gen.addRow("Nro Expediente:", campos['nro_exp'])
-        form_gen.addRow("Ciudad / Circunscripción:", campos['ciudad']) 
-        form_gen.addRow("Aplicación / Fuero:", campos['aplicacion'])                   
-        form_gen.addRow("Organismo Exacto:", campos['organismo'])
-        form_gen.addRow("", campos['juzgado_manual']) 
-        form_gen.addRow("Estado:", campos['estado'])
-        form_gen.addRow("Próximo paso:", campos['proximo_paso'])
-        form_gen.addRow("Responsable/Abogado:", campos['responsable'])
-        form_gen.addRow("Fecha de Inicio:", campos['fecha_inicio'])
-        form_gen.addRow("Monto de Reclamo ($):", campos['monto_reclamo'])
-        tabs.addTab(tab_gen, "General")
-
-        tab_act = QWidget(); form_act = QFormLayout(tab_act)
-        campos['act_nom'] = QLineEdit(); campos['act_cuit'] = QLineEdit(); campos['act_dom'] = QLineEdit(); campos['act_loc'] = QLineEdit(); campos['act_tel'] = QLineEdit(); campos['act_mail'] = QLineEdit()
-        form_act.addRow("Nombre Completo:", campos['act_nom']); form_act.addRow("DNI / CUIT:", campos['act_cuit']); form_act.addRow("Domicilio:", campos['act_dom']); form_act.addRow("Ciudad/Localidad:", campos['act_loc']); form_act.addRow("Teléfono:", campos['act_tel']); form_act.addRow("E-mail:", campos['act_mail'])
-        tabs.addTab(tab_act, "Parte Actora")
-
-        tab_dem = QWidget(); form_dem = QFormLayout(tab_dem)
-        campos['dem_nom'] = QLineEdit(); campos['dem_cuit'] = QLineEdit(); campos['dem_dom'] = QLineEdit(); campos['dem_loc'] = QLineEdit(); campos['dem_tel'] = QLineEdit(); campos['dem_mail'] = QLineEdit()
-        form_dem.addRow("Nombre Completo:", campos['dem_nom']); form_dem.addRow("DNI / CUIT:", campos['dem_cuit']); form_dem.addRow("Domicilio:", campos['dem_dom']); form_dem.addRow("Ciudad/Localidad:", campos['dem_loc']); form_dem.addRow("Teléfono:", campos['dem_tel']); form_dem.addRow("E-mail:", campos['dem_mail'])
-        tabs.addTab(tab_dem, "Parte Demandada")
-
-        btn_guardar = QPushButton("Guardar ficha")
-        estilos.variante(btn_guardar, "primario")
-        layout.addWidget(btn_guardar)
-
-        if id_editar:
-            conn = base_datos.conectar()
-            exp = conn.execute("SELECT caratula, nro_exp, juzgado, responsable, act_nom, act_cuit, act_dom, act_loc, act_tel, act_mail, dem_nom, dem_cuit, dem_dom, dem_loc, dem_tel, dem_mail, monto_reclamo, fecha_inicio, estado, proximo_paso FROM expedientes WHERE id=?", (id_editar,)).fetchone()
-            conn.close()
-            if exp:
-                exp = tuple("" if x is None else str(x) for x in exp)  # setText(None) rompe en PyQt6
-                campos['estado'].setCurrentText(exp[18] or "En trámite")
-                campos['proximo_paso'].setText(exp[19])
-                campos['caratula'].setText(exp[0]); campos['nro_exp'].setText(exp[1])
-                
-                juzgado_db = exp[2] or ""
-                if " | " in juzgado_db:
-                    partes = juzgado_db.split(" | ")
-                    existe = (len(partes) == 3 and partes[0] in ESTRUCTURA_JUDICIAL
-                              and partes[2] in ESTRUCTURA_JUDICIAL[partes[0]].get(partes[1], []))
-                    if existe:
-                        campos['ciudad'].setCurrentText(partes[0])
-                        campos['aplicacion'].setCurrentText(partes[1])
-                        campos['organismo'].setCurrentText(partes[2])
-                    else:
-                        # organismo de una versión anterior de la lista: se conserva como texto
-                        campos['ciudad'].setCurrentText(juzgados.OTRO)
-                        campos['juzgado_manual'].setText(juzgado_db)
-                        campos['juzgado_manual'].setVisible(True)
-                else:
-                    campos['ciudad'].setCurrentText("OTRO (Completar manualmente)")
-                    campos['juzgado_manual'].setText(juzgado_db)
-                    campos['juzgado_manual'].setVisible(True)
-
-                campos['responsable'].setText(exp[3]); campos['act_nom'].setText(exp[4]); campos['act_cuit'].setText(exp[5]); campos['act_dom'].setText(exp[6])
-                campos['act_loc'].setText(exp[7]); campos['act_tel'].setText(exp[8]); campos['act_mail'].setText(exp[9])
-                campos['dem_nom'].setText(exp[10]); campos['dem_cuit'].setText(exp[11]); campos['dem_dom'].setText(exp[12])
-                campos['dem_loc'].setText(exp[13]); campos['dem_tel'].setText(exp[14]); campos['dem_mail'].setText(exp[15])
-                campos['monto_reclamo'].setText(exp[16]); campos['fecha_inicio'].setText(exp[17])
-
-        def guardar():
-            if not campos['caratula'].text(): return
-            
-            if "OTRO" in campos['ciudad'].currentText():
-                juzgado_fuero = campos['juzgado_manual'].text()
-                if not juzgado_fuero.strip(): juzgado_fuero = "Juzgado sin especificar"
-            else:
-                juzgado_fuero = f"{campos['ciudad'].currentText()} | {campos['aplicacion'].currentText()} | {campos['organismo'].currentText()}"
-            
-            conn = base_datos.conectar(); cursor = conn.cursor()
-            valores = (campos['caratula'].text(), campos['nro_exp'].text(), juzgado_fuero, campos['responsable'].text(), campos['act_nom'].text(), campos['act_cuit'].text(), campos['act_dom'].text(), campos['act_loc'].text(), campos['act_tel'].text(), campos['act_mail'].text(), campos['dem_nom'].text(), campos['dem_cuit'].text(), campos['dem_dom'].text(), campos['dem_loc'].text(), campos['dem_tel'].text(), campos['dem_mail'].text(), campos['monto_reclamo'].text(), campos['fecha_inicio'].text(), campos['estado'].currentText(), campos['proximo_paso'].text().strip())
-            
-            if id_editar:
-                cursor.execute('''UPDATE expedientes SET caratula=?, nro_exp=?, juzgado=?, responsable=?, act_nom=?, act_cuit=?, act_dom=?, act_loc=?, act_tel=?, act_mail=?, dem_nom=?, dem_cuit=?, dem_dom=?, dem_loc=?, dem_tel=?, dem_mail=?, monto_reclamo=?, fecha_inicio=?, estado=?, proximo_paso=? WHERE id=?''', valores + (id_editar,))
-            else:
-                cursor.execute('''INSERT INTO expedientes (caratula, nro_exp, juzgado, responsable, act_nom, act_cuit, act_dom, act_loc, act_tel, act_mail, dem_nom, dem_cuit, dem_dom, dem_loc, dem_tel, dem_mail, monto_reclamo, fecha_inicio, estado, proximo_paso) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''', valores)
-            
-            conn.commit(); conn.close()
+        dlg = DialogoFicha(id_editar, self)
+        if dlg.exec():
             self.actualizar_lista()
+            self.cargar_listados(elegir_id=self.cmb_listado.currentData())
             self.panel_inicio.refrescar()
-            dlg.accept()
-
-        btn_guardar.clicked.connect(guardar)
-        for widget in campos.values():
-            if isinstance(widget, QLineEdit): widget.returnPressed.connect(guardar)
-        dlg.exec()
+            # si la carpeta está abierta, se refresca el encabezado y las partes
+            carpeta = self.carpetas_abiertas.get(str(dlg.id_exp))
+            if carpeta and hasattr(carpeta, "refrescar_todo"):
+                carpeta.refrescar_todo()
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)

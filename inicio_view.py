@@ -179,7 +179,10 @@ class PanelInicio(QWidget):
         while layout.count():
             item = layout.takeAt(0)
             if item.widget():
-                item.widget().deleteLater()
+                w = item.widget()
+                w.hide()
+                w.setParent(None)
+                w.deleteLater()
             elif item.layout():
                 PanelInicio._vaciar(item.layout())
 
@@ -196,7 +199,12 @@ class PanelInicio(QWidget):
         hora = datetime.now().hour
         saludo = "Buenos días" if hora < 13 else ("Buenas tardes" if hora < 20 else "Buenas noches")
         nombre = (perfil.get("nombre") or "").strip()
-        self.lbl_saludo.setText(f"{saludo}, {nombre}" if nombre else f"{saludo}")
+        mensaje = (perfil.get("mensaje_bienvenida") or "").strip()
+        if mensaje:
+            primer_nombre = nombre.replace("Dr.", "").replace("Dra.", "").split(",")[-1].strip().split(" ")[0] if nombre else ""
+            self.lbl_saludo.setText(mensaje.replace("{nombre}", primer_nombre or nombre))
+        else:
+            self.lbl_saludo.setText(f"{saludo}, {nombre}" if nombre else f"{saludo}")
 
         r = base_datos.resumen_inicio()
         detalle = f"{r['vencen_semana']} vencimiento{'s' if r['vencen_semana'] != 1 else ''} esta semana"

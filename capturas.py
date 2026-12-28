@@ -47,8 +47,11 @@ def ejecutar(destino):
     finally:
         conn.close()
     try:
-        if hasattr(base_datos, "guardar_usuario_demo"):
-            base_datos.guardar_usuario_demo()
+        import usuarios
+        id_u = usuarios.guardar({"nombre": "Dr. Demo", "matricula": "T° 1 F° 23", "domicilio": "San Martín 100, Neuquén",
+                                 "mensaje_bienvenida": "¡Buen día, {nombre}! Hoy se gana.", "activo": 1})
+        usuarios.elegir(id_u)
+        usuarios.guardar_estudio({"nombre": "Estudio Jurídico Demo"})
     except Exception:
         errores.append("usuario demo:\n" + traceback.format_exc())
     demo.cargar()
@@ -85,6 +88,7 @@ def ejecutar(destino):
         paso(nombre, abrir)
 
     ventana = main_window.MainWindow()
+    ventana.setMinimumSize(1366, 820)   # en modo sin pantalla la "pantalla" mide 800 px: forzamos el tamaño real
     ventana.resize(1366, 820)
     ventana.show()
     esperar(600)
@@ -95,8 +99,27 @@ def ejecutar(destino):
     paso("agenda", lambda: (ventana.ir_a("agenda"), foto("04_agenda", ventana)))
     paso("guia", lambda: (ventana.ir_a("guia"), foto("05_guia_judicial", ventana)))
     capturar_dialogo("06_ficha_expediente", lambda: ventana.formulario_expediente(id_editar="1"))
-    for nombre, accion in getattr(ventana, "CAPTURAS_EXTRA", []):
-        paso(nombre, lambda a=accion, n=nombre: a(ventana, foto, capturar_dialogo, n))
+    def carpeta_pestana(indice, nombre):
+        ventana.abrir_carpeta_por_id(1)
+        carpeta = ventana.carpetas_abiertas.get("1")
+        carpeta.pestanas.setCurrentIndex(indice)
+        foto(nombre, ventana)
+        carpeta.pestanas.setCurrentIndex(0)
+
+    paso("partes", lambda: carpeta_pestana(1, "07_carpeta_partes"))
+    paso("liquidaciones", lambda: carpeta_pestana(2, "08_carpeta_liquidaciones"))
+    import listados
+    paso("listado", lambda: (ventana.aplicar_listado(listados.listados()[2]["id"]), foto("09_listado_sin_movimientos", ventana)))
+    paso("quitar filtros", ventana.quitar_filtros)
+    carpeta = ventana.carpetas_abiertas.get("1")
+    if carpeta:
+        capturar_dialogo("10_liquidacion", carpeta.nueva_liquidacion)
+        capturar_dialogo("11_agregar_parte", lambda: carpeta.agregar_parte())
+        capturar_dialogo("12_etapa", lambda: carpeta.nueva_etapa())
+    capturar_dialogo("13_filtros", ventana.abrir_filtros)
+    capturar_dialogo("14_historial", ventana.abrir_historial)
+    capturar_dialogo("15_estudio", ventana.abrir_estudio)
+    capturar_dialogo("16_perfil", ventana.abrir_perfil)
 
     ventana.close()
     if errores:
