@@ -537,10 +537,6 @@ class MainWindow(QMainWindow):
         btn_filtros.setToolTip("Armar un listado: por localidad, juzgado, estado, etiquetas, inactividad...")
         btn_filtros.clicked.connect(self.abrir_filtros)
 
-#        self.btn_nuevo = QPushButton("+  Nuevo expediente")
-#        self.btn_nuevo.setToolTip("Cargar la ficha de un expediente nuevo")
-#        estilos.variante(self.btn_nuevo, "primario")
-#        self.btn_nuevo.clicked.connect(self.formulario_expediente)
 
         barra_sup.addWidget(self.buscador, 1)
         barra_sup.addWidget(self.cmb_listado)
