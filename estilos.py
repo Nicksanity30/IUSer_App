@@ -168,6 +168,11 @@ QPushButton[variante="nav"] {{
 QPushButton[variante="nav"]:hover {{ background-color: {LAVADO}; color: {TEXTO}; }}
 QPushButton[variante="nav"]:checked {{ background-color: {CELESTE_SUAVE}; border-color: {CELESTE}; color: {AZUL_OSCURO}; font-weight: 600; }}
 QPushButton[variante="nav"][pronto="true"] {{ color: {TEXTO_DESHABILITADO}; }}
+QPushButton[variante="subnav"] {{
+    background: transparent; border: none; border-radius: 6px;
+    text-align: left; padding: 4px 12px; color: {TEXTO_SUAVE}; font-size: 9pt;
+}}
+QPushButton[variante="subnav"]:hover {{ background-color: {LAVADO}; color: {AZUL_OSCURO}; }}
 
 /* ---------- Campos ---------- */
 QLineEdit, QTextEdit, QPlainTextEdit, QComboBox, QDateEdit, QTimeEdit, QSpinBox {{
@@ -181,11 +186,20 @@ QLineEdit, QTextEdit, QPlainTextEdit, QComboBox, QDateEdit, QTimeEdit, QSpinBox 
 QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus, QComboBox:focus,
 QDateEdit:focus, QTimeEdit:focus, QSpinBox:focus {{ border: 1px solid {CELESTE_MEDIO}; }}
 QLineEdit[rol="buscador"] {{ padding: 7px 12px; font-size: 10pt; }}
+QComboBox::drop-down, QDateEdit::drop-down {{
+    subcontrol-origin: padding; subcontrol-position: center right; width: 24px; border: none;
+}}
+QComboBox::down-arrow, QDateEdit::down-arrow {{ image: url(__ICONOS__/flecha_abajo.svg); width: 12px; height: 12px; }}
+QComboBox::down-arrow:on {{ top: 1px; }}
 QComboBox QAbstractItemView {{
     background-color: {SUPERFICIE}; border: 1px solid {BORDE_FUERTE};
     selection-background-color: {CELESTE_SUAVE}; selection-color: {AZUL_OSCURO};
 }}
 QCheckBox {{ spacing: 8px; background: transparent; }}
+QCheckBox::indicator {{ width: 15px; height: 15px; border: 1px solid {BORDE_FUERTE}; border-radius: 4px; background: {SUPERFICIE}; }}
+QCheckBox::indicator:hover {{ border: 1px solid {CELESTE_MEDIO}; }}
+QCheckBox::indicator:checked {{ background: {AZUL_OSCURO}; border: 1px solid {AZUL_OSCURO}; image: url(__ICONOS__/tilde.svg); }}
+QSpinBox::up-button, QSpinBox::down-button {{ width: 0px; border: none; }}
 QGroupBox {{ border: 1px solid {BORDE}; border-radius: 10px; margin-top: 14px; padding: 10px; background-color: {SUPERFICIE}; }}
 QGroupBox::title {{ subcontrol-origin: margin; left: 10px; padding: 0 4px; color: {TEXTO_SUAVE}; font-weight: 600; }}
 
@@ -312,6 +326,15 @@ def _cargar_serif():
     global SERIF
     from PyQt6.QtGui import QFontDatabase
     import rutas
+    # En las pruebas automáticas (sin pantalla) Qt no ve las fuentes de Windows: las cargamos a mano
+    from PyQt6.QtGui import QGuiApplication
+    import sys
+    if sys.platform == "win32" and QGuiApplication.platformName() == "offscreen":
+        fuentes_win = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts")
+        for nombre in ("segoeui.ttf", "segoeuib.ttf", "segoeuii.ttf", "seguisb.ttf", "seguisym.ttf", "georgia.ttf", "arial.ttf"):
+            ruta = os.path.join(fuentes_win, nombre)
+            if os.path.exists(ruta):
+                QFontDatabase.addApplicationFont(ruta)
     carpeta = os.path.join(rutas.ASSETS, "fonts")
     if os.path.isdir(carpeta):
         for nombre in os.listdir(carpeta):
@@ -343,7 +366,9 @@ def aplicar(app):
     paleta.setColor(QPalette.ColorRole.ToolTipBase, QColor(TINTA))
     paleta.setColor(QPalette.ColorRole.ToolTipText, QColor("white"))
     app.setPalette(paleta)
-    app.setStyleSheet(QSS.replace("__SERIF__", serif))
+    import rutas
+    iconos = os.path.join(rutas.ASSETS, "iconos").replace("\\", "/")
+    app.setStyleSheet(QSS.replace("__SERIF__", serif).replace("__ICONOS__", iconos))
 
 
 # ==========================================

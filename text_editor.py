@@ -281,8 +281,10 @@ def armar_html_impresion(contenido, perfil, url_css="quill/quill.snow.css"):
         alineacion = {"Izquierda": "left", "Centro": "center"}.get(perfil.get("posicion"), "right")
         e = html_lib.escape
         lineas = [f"<div class='m-nombre'>{e(perfil['nombre'])}</div>"]
+        if perfil.get("estudio_nombre"): lineas.append(f"<div>{e(perfil['estudio_nombre'])}</div>")
         if perfil.get("matricula"): lineas.append(f"<div>Abogado/a · Mat. {e(perfil['matricula'])}</div>")
         if perfil.get("domicilio"): lineas.append(f"<div>{e(perfil['domicilio'])}</div>")
+        if perfil.get("domicilio_electronico"): lineas.append(f"<div>Domicilio electrónico: {e(perfil['domicilio_electronico'])}</div>")
         contacto = " · ".join(e(x) for x in (perfil.get("telefono"), perfil.get("email")) if x)
         if contacto: lineas.append(f"<div>{contacto}</div>")
         membrete = f"<div class='membrete' style='text-align:{alineacion}'>{''.join(lineas)}</div>"

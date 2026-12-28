@@ -51,13 +51,55 @@ def _carpeta_datos():
 
 DATOS = os.environ.get("IUSER_DATOS") or _carpeta_datos()
 DOCUMENTOS = os.environ.get("IUSER_DOCUMENTOS") or os.path.join(_carpeta_documentos(), "IUSer")
+os.makedirs(DATOS, exist_ok=True)
 
-RUTA_DB = os.path.join(DATOS, "iuser_database.db")
-CARPETA_BACKUPS = os.path.join(DATOS, "backups")
+# ==========================================
+# CONFIGURACIÓN LOCAL DE ESTA PC  (%APPDATA%\IUSer\config.json)
+#   carpeta_compartida: carpeta en la red del estudio (ej. \\SERVIDOR\IUSer). Vacío = trabajar solo en esta PC.
+#   usuario_id: qué abogado usa esta PC.
+# ==========================================
+import json
+
+RUTA_CONFIG = os.path.join(DATOS, "config.json")
+
+
+def leer_config():
+    try:
+        with open(RUTA_CONFIG, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def guardar_config(**cambios):
+    cfg = leer_config()
+    cfg.update(cambios)
+    with open(RUTA_CONFIG, "w", encoding="utf-8") as f:
+        json.dump(cfg, f, ensure_ascii=False, indent=1)
+    return cfg
+
+
+CONFIG = leer_config()
+CARPETA_COMPARTIDA = (CONFIG.get("carpeta_compartida") or "").strip()
+# True si hay carpeta de red configurada pero ahora no se puede usar (red caída, servidor apagado)
+COMPARTIDA_NO_DISPONIBLE = bool(CARPETA_COMPARTIDA) and not os.path.isdir(CARPETA_COMPARTIDA)
+USANDO_COMPARTIDA = bool(CARPETA_COMPARTIDA) and not COMPARTIDA_NO_DISPONIBLE
+if os.environ.get("IUSER_FORZAR_LOCAL"):
+    USANDO_COMPARTIDA = False
+
+# Base y documentos: en la carpeta del estudio si está configurada; si no, en esta PC
+BASE_DATOS = CARPETA_COMPARTIDA if USANDO_COMPARTIDA else DATOS
+BASE_DOCUMENTOS = CARPETA_COMPARTIDA if USANDO_COMPARTIDA else DOCUMENTOS
+
+RUTA_DB = os.path.join(BASE_DATOS, "iuser_database.db")
+CARPETA_BACKUPS = os.path.join(DATOS, "backups")          # las copias quedan siempre en esta PC
 CARPETA_LOGS = os.path.join(DATOS, "logs")
-CARPETA_EXPEDIENTES = os.path.join(DOCUMENTOS, "Expedientes")
-CARPETA_PLANTILLAS_WORD = os.path.join(DOCUMENTOS, "Plantillas Word")
+CARPETA_EXPEDIENTES = os.path.join(BASE_DOCUMENTOS, "Expedientes")
+CARPETA_PLANTILLAS_WORD = os.path.join(BASE_DOCUMENTOS, "Plantillas Word")
 PLANTILLAS_WORD_FABRICA = os.path.join(ASSETS, "plantillas_word")
 
 for _c in (DATOS, CARPETA_BACKUPS, CARPETA_LOGS, CARPETA_EXPEDIENTES, CARPETA_PLANTILLAS_WORD):
-    os.makedirs(_c, exist_ok=True)
+    try:
+        os.makedirs(_c, exist_ok=True)
+    except OSError:
+        pass
