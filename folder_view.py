@@ -19,6 +19,7 @@ from PyQt6.QtCore import QUrl, Qt
 
 import base_datos
 import estilos
+import formato
 import generador_docx
 import listados
 import liquidaciones
@@ -124,7 +125,7 @@ class VentanaCarpeta(QWidget):
             l_cab.setContentsMargins(16, 12, 16, 12)
             textos = QVBoxLayout()
             textos.setSpacing(2)
-            self.lbl_caratula = QLabel(self.caratula)
+            self.lbl_caratula = QLabel(formato.caratula(self.caratula))
             self.lbl_caratula.setWordWrap(True)
             self.lbl_caratula.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
             estilos.rol(self.lbl_caratula, "titulo")
@@ -311,9 +312,11 @@ class VentanaCarpeta(QWidget):
         if not e:
             return
         self.caratula = e[0] or self.caratula
-        self.lbl_caratula.setText(self.caratula)
+        self.lbl_caratula.setText(formato.caratula(self.caratula))
+        self.lbl_caratula.setToolTip(self.caratula)
         juz = (e[2] or "").split("|")
-        datos = [f"Expediente N° {e[1] or 'S/N'}", juz[-1].strip() if juz else "", f"Representamos: {e[5]}"]
+        self.lbl_datos.setToolTip(juz[-1].strip() if juz else "")
+        datos = [f"Expte. {e[1] or 'S/N'}", formato.juzgado(e[2]), f"Representamos: {e[5]}"]
         if e[4]:
             datos.append(f"Próximo paso: {e[4]}")
         self.lbl_datos.setText("  ·  ".join(x for x in datos if x))

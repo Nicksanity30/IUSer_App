@@ -52,7 +52,8 @@ def etiqueta_estado(estado):
     lbl = QLabel(estado or "En trámite")
     lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
     lbl.setStyleSheet(f"background-color: {fondo}; color: {texto}; border: 1px solid {borde};"
-                      f"border-radius: 10px; padding: 1px 9px; font-size: 8pt;")
+                      f"border-radius: 12px; padding: 0px 12px; font-size: 9pt;")
+    lbl.setFixedHeight(24)
     return lbl
 
 

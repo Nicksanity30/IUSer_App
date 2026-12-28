@@ -15,6 +15,7 @@ from PyQt6.QtGui import QDesktopServices
 
 import base_datos
 import estilos
+import formato
 from widgets import Tarjeta, etiqueta_estado, separador
 
 DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
@@ -124,7 +125,7 @@ class PanelInicio(QWidget):
         scroll.setWidget(contenido)
 
         self.lay = QVBoxLayout(contenido)
-        self.lay.setContentsMargins(28, 22, 28, 22)
+        self.lay.setContentsMargins(40, 30, 40, 30)
         self.lay.setSpacing(16)
 
         # --- Encabezado ---
@@ -138,11 +139,7 @@ class PanelInicio(QWidget):
         textos.addWidget(self.lbl_saludo)
         textos.addWidget(self.lbl_fecha)
         cab.addLayout(textos, 1)
-        btn_nuevo = QPushButton("+  Nuevo expediente")
-        btn_nuevo.setToolTip("Cargar la ficha de un expediente nuevo")
-        estilos.variante(btn_nuevo, "primario")
-        btn_nuevo.clicked.connect(self._nuevo_expediente)
-        cab.addWidget(btn_nuevo, 0, Qt.AlignmentFlag.AlignTop)
+        # El botón "Nuevo expediente" está en la barra superior, a la vista en todas las pantallas
         self.lay.addLayout(cab)
 
         # --- Tarjetas de resumen ---
@@ -289,26 +286,26 @@ class PanelInicio(QWidget):
             self._mensaje_vacio(self.lista_causas, "Todavía no hay expedientes. Cargá el primero con “Nuevo expediente”.")
             return
         for id_exp, nro, caratula, estado, juzgado, proximo in causas:
-            juz = (juzgado or "").split("|")[-1].strip()
-            fila = FilaClickeable(lambda i=id_exp: self._abrir_expediente(i), "Clic para abrir la carpeta")
+            juz = formato.juzgado(juzgado)
+            ayuda = "Clic para abrir la carpeta" + (f"\nPróximo paso: {proximo}" if proximo else "")
+            fila = FilaClickeable(lambda i=id_exp: self._abrir_expediente(i), ayuda)
             l = QHBoxLayout(fila)
-            l.setContentsMargins(14, 7, 14, 7)
+            l.setContentsMargins(16, 10, 16, 10)
             textos = QVBoxLayout()
-            textos.setSpacing(0)
-            lbl_c = QLabel(caratula or "Sin carátula")
-            lbl_c.setStyleSheet("font-weight: 600;")
+            textos.setSpacing(2)
+            lbl_c = QLabel(formato.caratula(caratula) or "Sin carátula")
+            lbl_c.setStyleSheet("font-weight: 600; font-size: 10.5pt;")
             lbl_c.setMinimumWidth(10)
             lbl_c.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
             meta = " · ".join(x for x in (nro, juz) if x)
-            if proximo:
-                meta += f"  —  Próximo paso: {proximo}"
             lbl_m = QLabel(meta)
             estilos.rol(lbl_m, "ayuda")
             lbl_m.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
             textos.addWidget(lbl_c)
             textos.addWidget(lbl_m)
             l.addLayout(textos, 1)
-            l.addWidget(etiqueta_estado("Vence plazo" if id_exp in con_vencimiento else estado))
+            l.addWidget(etiqueta_estado("Vence plazo" if id_exp in con_vencimiento else estado), 0,
+                        Qt.AlignmentFlag.AlignVCenter)
             self.lista_causas.addWidget(fila)
 
     def _fila_tarea(self, t, mostrar_dia=False):
@@ -344,7 +341,7 @@ class PanelInicio(QWidget):
         lbl_d.setStyleSheet(f"border: none; color: {color_texto}; font-weight: 500; {tachado}")
         lb.addWidget(lbl_d)
         if t["caratula"]:
-            lbl_e = QLabel(t["caratula"] + (" · cumplida" if t["completada"] else ""))
+            lbl_e = QLabel(formato.caratula(t["caratula"]) + (" · cumplida" if t["completada"] else ""))
             lbl_e.setStyleSheet(f"border: none; color: {estilos.TEXTO_SUAVE}; font-size: 8pt;")
             lbl_e.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
             lb.addWidget(lbl_e)
