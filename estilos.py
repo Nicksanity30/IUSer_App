@@ -100,6 +100,10 @@ QFrame#barraLateral {{
     background-color: {SUPERFICIE};
     border-right: 1px solid {BORDE_FUERTE};
 }}
+QFrame#barraSuperior {{
+    background-color: {SUPERFICIE};
+    border-bottom: 1px solid {BORDE_FUERTE};
+}}
 QFrame#separador {{ background-color: {BORDE}; max-height: 1px; border: none; }}
 
 /* ---------- Menú contextual ---------- */
@@ -168,6 +172,20 @@ QPushButton[variante="nav"] {{
 QPushButton[variante="nav"]:hover {{ background-color: {LAVADO}; color: {TEXTO}; }}
 QPushButton[variante="nav"]:checked {{ background-color: {CELESTE_SUAVE}; border-color: {CELESTE}; color: {AZUL_OSCURO}; font-weight: 600; }}
 QPushButton[variante="nav"][pronto="true"] {{ color: {TEXTO_DESHABILITADO}; }}
+/* Barra superior */
+QPushButton[variante="topnav"] {{
+    background: transparent; border: none; border-bottom: 2px solid transparent; border-radius: 0px;
+    padding: 6px 4px 16px 4px; margin: 0px 12px; color: {TEXTO_SUAVE}; font-size: 11pt; font-weight: 400;
+}}
+QPushButton[variante="topnav"]:hover {{ color: {TEXTO}; background: transparent; }}
+QPushButton[variante="topnav"]:checked {{ color: {TINTA}; border-bottom: 2px solid {TINTA}; font-weight: 600; }}
+QPushButton[variante="lupa"] {{ border: none; background: transparent; border-radius: 17px; min-width: 34px; min-height: 34px; padding: 0px; }}
+QPushButton[variante="lupa"]:hover {{ background-color: {LAVADO}; }}
+QPushButton[variante="avatar"] {{
+    background-color: {CELESTE_SUAVE}; color: {AZUL_OSCURO}; border: 1px solid {CELESTE};
+    border-radius: 18px; padding: 0px; font-weight: 600; font-size: 9pt;
+}}
+QPushButton[variante="avatar"]:hover {{ border-color: {AZUL}; }}
 QPushButton[variante="subnav"] {{
     background: transparent; border: none; border-radius: 6px;
     text-align: left; padding: 4px 12px; color: {TEXTO_SUAVE}; font-size: 9pt;

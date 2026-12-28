@@ -8,12 +8,13 @@ from PyQt6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QH
                              QComboBox, QTabWidget, QCalendarWidget, QScrollArea, 
                              QMessageBox, QMenuBar, QCheckBox, QTabBar, QListWidget, 
                              QGridLayout, QHeaderView, QGraphicsDropShadowEffect)
-from PyQt6.QtCore import Qt, QUrl, QSettings, QTimer
+from PyQt6.QtCore import Qt, QUrl, QSettings, QTimer, QSize, QPoint
 from PyQt6.QtGui import QShortcut, QKeySequence, QTextCharFormat, QFont, QColor, QAction, QDesktopServices, QPixmap, QPainter, QPen, QIcon
 
 # Importaciones de tu arquitectura
 import base_datos
 import estilos
+import formato
 import rutas
 import juzgados
 import generador_docx
@@ -180,19 +181,19 @@ class MainWindow(QMainWindow):
         self.agenda_abierta = None
         self.item_previo_con_botones = None
 
-        # Sin barra de menús: todo se navega desde el menú lateral
+        # Sin barra de menús: todo se navega desde la barra superior
         self.setMenuBar(None)
 
         self.central_widget = QWidget()
         self.central_widget.setObjectName("fondo")
         self.setCentralWidget(self.central_widget)
-        self.layout_principal = QHBoxLayout(self.central_widget)
+        self.layout_principal = QVBoxLayout(self.central_widget)
         self.layout_principal.setContentsMargins(0, 0, 0, 0)
         self.layout_principal.setSpacing(0)
 
         self.paginas = QStackedWidget()
         self.indice_pagina = {}
-        self.construir_barra_lateral()
+        self.construir_barra_superior()
         self.layout_principal.addWidget(self.paginas, 1)
 
         # Páginas
@@ -230,109 +231,127 @@ class MainWindow(QMainWindow):
     # ==========================================
     # NAVEGACIÓN
     # ==========================================
-    def construir_barra_lateral(self):
+    def construir_barra_superior(self):
         barra = QFrame()
-        barra.setObjectName("barraLateral")
-        barra.setFixedWidth(200)
-        lay = QVBoxLayout(barra)
-        lay.setContentsMargins(12, 16, 12, 14)
-        lay.setSpacing(2)
+        barra.setObjectName("barraSuperior")
+        lay = QHBoxLayout(barra)
+        lay.setContentsMargins(28, 10, 22, 0)
+        lay.setSpacing(4)
 
         logo = QLabel("IUSer")
         estilos.rol(logo, "logo")
-        logo.setContentsMargins(8, 0, 0, 0)
-        lay.addWidget(logo)
-        self.lbl_estudio = QLabel(usuarios.estudio().get("nombre") or "")
-        estilos.rol(self.lbl_estudio, "ayuda")
-        self.lbl_estudio.setWordWrap(True)
-        self.lbl_estudio.setContentsMargins(9, 0, 0, 10)
-        self.lbl_estudio.setVisible(bool(self.lbl_estudio.text()))
-        lay.addWidget(self.lbl_estudio)
-        lay.addSpacing(4)
+        logo.setToolTip(usuarios.estudio().get("nombre") or "IUSer")
+        lay.addWidget(logo, 0, Qt.AlignmentFlag.AlignVCenter)
+        lay.addSpacing(34)
 
         self.grupo_nav = QButtonGroup(self)
         self.grupo_nav.setExclusive(True)
         self.botones_nav = {}
 
-        def boton(clave, texto, ayuda, pronto=False, checkable=True, accion=None):
-            b = QPushButton(texto + ("   · pronto" if pronto else ""))
-            b.setCheckable(checkable)
+        def pestaña(clave, texto, ayuda, accion=None):
+            b = QPushButton(texto)
             b.setToolTip(ayuda)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
-            if pronto:
-                b.setProperty("pronto", "true")
-            estilos.variante(b, "nav")
-            if checkable:
+            estilos.variante(b, "topnav")
+            if accion is None:
+                b.setCheckable(True)
                 self.grupo_nav.addButton(b)
                 self.botones_nav[clave] = b
                 b.clicked.connect(lambda _=False, c=clave: self.ir_a(c))
-            elif accion:
+            else:
                 b.clicked.connect(accion)
-            lay.addWidget(b)
+            lay.addWidget(b, 0, Qt.AlignmentFlag.AlignBottom)
             return b
 
-        boton("inicio", "Inicio", "Panorama del día: vencimientos, causas recientes y agenda")
-        boton("expedientes", "Expedientes", "Listado completo de causas y carpetas abiertas")
-        boton("agenda", "Agenda", "Calendario, tareas y vencimientos")
-        boton("plantillas", "Plantillas", "Abrir la carpeta de plantillas Word para editarlas o agregar nuevas",
-              checkable=False, accion=lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(rutas.CARPETA_PLANTILLAS_WORD)))
-        boton("guia", "Guía judicial", "Domicilios, teléfonos y correos de los organismos judiciales de Neuquén")
-
-        lay.addSpacing(10)
-        lay.addWidget(separador())
-        lay.addSpacing(6)
-        lbl_l = QLabel("LISTADOS")
-        estilos.rol(lbl_l, "seccion")
-        lbl_l.setContentsMargins(10, 0, 0, 2)
-        lbl_l.setToolTip("Tus listados guardados, con la cantidad de expedientes que cumple cada uno.\n"
-                         "Se arman desde Expedientes → Filtros.")
-        lay.addWidget(lbl_l)
-        self.panel_listados = QVBoxLayout()
-        self.panel_listados.setSpacing(0)
-        lay.addLayout(self.panel_listados)
-
-        lay.addSpacing(10)
-        lay.addWidget(separador())
-        lay.addSpacing(10)
-        boton("clientes", "Clientes", "Próximamente", pronto=True)
-        boton("plazos", "Plazos", "Próximamente: calculadora de plazos procesales", pronto=True)
-        boton("honorarios", "Honorarios", "Próximamente", pronto=True)
+        pestaña("inicio", "Inicio", "Panorama del día: vencimientos, causas recientes y agenda")
+        pestaña("expedientes", "Expedientes", "Listado completo de causas y carpetas abiertas")
+        pestaña("agenda", "Agenda", "Calendario, tareas y vencimientos")
+        pestaña("plantillas", "Plantillas", "Abrir la carpeta de plantillas Word para editarlas o agregar nuevas",
+                accion=lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(rutas.CARPETA_PLANTILLAS_WORD)))
+        pestaña("guia", "Guía judicial", "Domicilios, teléfonos y correos de los organismos judiciales de Neuquén")
+        self.btn_listados = pestaña("listados", "Listados  ▾", "Tus listados guardados, con la cantidad de expedientes "
+                                    "de cada uno. Se arman desde Expedientes → Filtros.",
+                                    accion=self.mostrar_menu_listados)
         lay.addStretch()
 
-        lay.addWidget(separador())
+        self.lbl_red = QLabel("Red del estudio")
+        self.lbl_red.setToolTip("La base de datos está en la carpeta compartida del estudio")
+        estilos.rol(self.lbl_red, "ayuda")
+        self.lbl_red.setVisible(rutas.USANDO_COMPARTIDA)
+        lay.addWidget(self.lbl_red, 0, Qt.AlignmentFlag.AlignVCenter)
+        lay.addSpacing(10)
+
+        btn_buscar = QPushButton()
+        btn_buscar.setIcon(QIcon(os.path.join(rutas.ASSETS, "iconos", "lupa.svg")))
+        btn_buscar.setIconSize(QSize(20, 20))
+        btn_buscar.setToolTip("Buscar un expediente (Ctrl+F)")
+        btn_buscar.setCursor(Qt.CursorShape.PointingHandCursor)
+        estilos.variante(btn_buscar, "lupa")
+        btn_buscar.clicked.connect(self.ir_a_buscar)
+        lay.addWidget(btn_buscar, 0, Qt.AlignmentFlag.AlignVCenter)
         lay.addSpacing(6)
-        self.btn_config = QPushButton("Configuración")
-        self.btn_config.setToolTip("Perfil y membrete, accesos rápidos, colores y carpetas")
-        estilos.variante(self.btn_config, "nav")
+
+        btn_nuevo = QPushButton("+  Nuevo expediente")
+        btn_nuevo.setToolTip("Cargar la ficha de un expediente nuevo")
+        btn_nuevo.setCursor(Qt.CursorShape.PointingHandCursor)
+        estilos.variante(btn_nuevo, "primario")
+        btn_nuevo.clicked.connect(lambda: self.formulario_expediente())
+        lay.addWidget(btn_nuevo, 0, Qt.AlignmentFlag.AlignVCenter)
+        lay.addSpacing(10)
+
+        self.btn_config = QPushButton()
+        self.btn_config.setFixedSize(36, 36)
         self.btn_config.setCursor(Qt.CursorShape.PointingHandCursor)
+        estilos.variante(self.btn_config, "avatar")
         self.btn_config.clicked.connect(self.mostrar_menu_configuracion)
-        lay.addWidget(self.btn_config)
+        lay.addWidget(self.btn_config, 0, Qt.AlignmentFlag.AlignVCenter)
+        self._pintar_avatar()
 
-        perfil = base_datos.obtener_perfil()
-        nombre = (perfil.get("nombre") or "").strip()
-        self.lbl_usuario = QLabel((nombre or "Completá tu perfil") + ("  ·  red del estudio" if rutas.USANDO_COMPARTIDA else ""))
-        estilos.rol(self.lbl_usuario, "ayuda")
-        self.lbl_usuario.setContentsMargins(12, 4, 0, 0)
-        self.lbl_usuario.setWordWrap(True)
-        lay.addWidget(self.lbl_usuario)
-
+        barra.setFixedHeight(64)
         self.layout_principal.addWidget(barra)
 
+    def _pintar_avatar(self):
+        nombre = (base_datos.obtener_perfil().get("nombre") or "").strip()
+        est = usuarios.estudio().get("nombre") or ""
+        self.btn_config.setText(usuarios.iniciales(nombre) if nombre else "?")
+        self.btn_config.setToolTip(((nombre or "Completá tu perfil") + (f"\n{est}" if est else ""))
+                                   + "\nPerfil, estudio y configuración")
+
+    def _cambiar_mayusculas(self, activo):
+        rutas.guardar_config(caratulas_mayusculas=bool(activo))
+        formato.olvidar_preferencia()
+        self.actualizar_lista()
+        self.panel_inicio.refrescar()
+        for carpeta in self.carpetas_abiertas.values():
+            try:
+                carpeta._pintar_encabezado()
+            except Exception:
+                pass
+
+    def ir_a_buscar(self):
+        self.ir_a("expedientes")
+        self.buscador.setFocus()
+        self.buscador.selectAll()
+
+    def mostrar_menu_listados(self):
+        menu = QMenu(self)
+        for l in getattr(self, "_listados", []):
+            try:
+                n = len(listados.filtrar(l["criterios"]))
+            except Exception:
+                n = "?"
+            accion = menu.addAction(f"{l['nombre']}   ({n})")
+            accion.setToolTip(listados.describir(l["criterios"]) or l["nombre"])
+            accion.triggered.connect(lambda _=False, i=l["id"]: self.aplicar_listado(i))
+        menu.addSeparator()
+        menu.addAction("Armar un listado con filtros...", self.abrir_filtros)
+        menu.addAction("Historial de consultados...", self.abrir_historial)
+        menu.setToolTipsVisible(True)
+        menu.exec(self.btn_listados.mapToGlobal(self.btn_listados.rect().bottomLeft()))
+
     def pintar_listados_laterales(self):
-        while self.panel_listados.count():
-            w = self.panel_listados.takeAt(0).widget()
-            if w:
-                w.hide()
-                w.setParent(None)
-                w.deleteLater()
-        for l in getattr(self, "_listados", [])[:9]:
-            n = len(listados.filtrar(l["criterios"]))
-            b = QPushButton(f"{l['nombre']}   {n}")
-            b.setToolTip(listados.describir(l["criterios"]) or l["nombre"])
-            b.setCursor(Qt.CursorShape.PointingHandCursor)
-            estilos.variante(b, "subnav")
-            b.clicked.connect(lambda _=False, i=l["id"]: self.aplicar_listado(i))
-            self.panel_listados.addWidget(b)
+        """Los listados ahora se muestran en el menú desplegable de la barra superior."""
+        return
 
     def _agregar_pagina(self, clave, widget):
         contenedor = widget
@@ -341,7 +360,7 @@ class MainWindow(QMainWindow):
             contenedor = QWidget()
             contenedor.setObjectName("pagina")
             l = QVBoxLayout(contenedor)
-            l.setContentsMargins(18, 16, 18, 16)
+            l.setContentsMargins(28, 20, 28, 20)
             l.addWidget(widget)
         self.indice_pagina[clave] = self.paginas.addWidget(contenedor)
 
@@ -374,6 +393,7 @@ class MainWindow(QMainWindow):
 
     def mostrar_menu_configuracion(self):
         menu = QMenu(self)
+        menu.setToolTipsVisible(True)
         menu.addAction("Mi perfil, membrete y bienvenida...", self.abrir_perfil)
         menu.addAction("Estudio, integrantes y carpeta compartida...", self.abrir_estudio)
         menu.addAction("Cambiar de usuario...", self.cambiar_usuario)
@@ -381,6 +401,11 @@ class MainWindow(QMainWindow):
         menu.addSeparator()
         menu.addAction("Accesos rápidos...", self.abrir_config_enlaces)
         menu.addAction("Colores del expediente...", lambda: DialogoColores(self).exec())
+        acc = menu.addAction("Mostrar carátulas en mayúsculas")
+        acc.setCheckable(True)
+        acc.setChecked(formato.caratulas_en_mayusculas())
+        acc.setToolTip("Solo cambia cómo se ven en pantalla; en los escritos salen tal como las cargaste.")
+        acc.toggled.connect(self._cambiar_mayusculas)
         menu.addSeparator()
         for texto, carpeta in [("Carpeta de plantillas Word", rutas.CARPETA_PLANTILLAS_WORD),
                                ("Carpeta de expedientes", rutas.CARPETA_EXPEDIENTES),
@@ -390,7 +415,7 @@ class MainWindow(QMainWindow):
         menu.addAction("Acerca de IUSer", lambda: QMessageBox.about(
             self, "IUSer", f"IUSer {QApplication.applicationVersion()}\nGestión jurídica local.\n\n"
                            f"Datos: {rutas.DATOS}\nDocumentos: {rutas.DOCUMENTOS}"))
-        menu.exec(self.btn_config.mapToGlobal(self.btn_config.rect().topRight()))
+        menu.exec(self.btn_config.mapToGlobal(self.btn_config.rect().bottomRight()) - QPoint(menu.sizeHint().width(), 0))
 
     # --- DISCLAIMER AL CERRAR EL PROGRAMA ---
     def closeEvent(self, event):
@@ -430,10 +455,7 @@ class MainWindow(QMainWindow):
 
     def _refrescar_usuario(self):
         nombre = (base_datos.obtener_perfil().get("nombre") or "").strip()
-        self.lbl_usuario.setText((nombre or "Completá tu perfil") + ("  ·  red del estudio" if rutas.USANDO_COMPARTIDA else ""))
-        est = usuarios.estudio().get("nombre") or ""
-        self.lbl_estudio.setText(est)
-        self.lbl_estudio.setVisible(bool(est))
+        self._pintar_avatar()
         self.panel_inicio.refrescar()
 
     def abrir_perfil(self):
@@ -664,7 +686,7 @@ class MainWindow(QMainWindow):
             visible = "Vence plazo" if x["vence"] and x["estado"] != "Archivado" else x["estado"]
             ultimo = x["ultimo_mov"].strftime("%d/%m/%Y") if x["ultimo_mov"] else ""
             etqs = [nombres_etq[i]["nombre"] for i in x["etiquetas"] if i in nombres_etq]
-            item = QTreeWidgetItem(["", x["nro_exp"], x["caratula"], visible, ", ".join(etqs), ultimo, "", str(x["id"])])
+            item = QTreeWidgetItem(["", x["nro_exp"], formato.caratula(x["caratula"]), visible, ", ".join(etqs), ultimo, "", str(x["id"])])
             item.setCheckState(self.COL_CHK, Qt.CheckState.Unchecked)
             fondo, texto, _borde = estilos.color_estado(visible)
             item.setForeground(self.COL_EST, QColor(texto))
@@ -841,7 +863,8 @@ class MainWindow(QMainWindow):
             carpeta = VentanaCarpeta(id_exp, info, callback_cerrar=al_cerrar_carpeta,
                                      editar_ficha=lambda i: self.formulario_expediente(id_editar=i))
             self.carpetas_abiertas[id_exp] = carpeta
-            titulo_pestana = f"{info[0][:22]}…" if len(info[0]) > 22 else f"{info[0]}"
+            corta = formato.caratula(info[0])
+            titulo_pestana = f"{corta[:24]}…" if len(corta) > 24 else corta
             idx = self.tabs.addTab(carpeta, titulo_pestana)
             self.tabs.setTabToolTip(idx, f"Expediente N°: {info[1]}\nCarátula: {info[0]}")
             self.tabs.setCurrentIndex(idx)
