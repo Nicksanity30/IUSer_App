@@ -54,8 +54,10 @@ class EditorProfesional(QMainWindow):
         # --- BARRA SUPERIOR ---
         f_datos = QHBoxLayout()
         self.ent_fecha = QLineEdit(datetime.now().strftime("%d/%m/%Y")); self.ent_fecha.setFixedWidth(100)
-        self.cmb_origen = QComboBox(); self.cmb_origen.addItems(["Juzgado", "Actor/a", "Demandado/a", "Otros"])
-        self.ent_titulo = QLineEdit("Título del Escrito")
+        self.cmb_origen = QComboBox(); self.cmb_origen.addItems(estilos.ORIGENES)
+        self.cmb_origen.setToolTip("Quién origina el movimiento (define su color en el expediente)")
+        self.ent_fecha.setToolTip("Fecha del movimiento (dd/mm/aaaa)")
+        self.ent_titulo = QLineEdit(); self.ent_titulo.setPlaceholderText("Nombre del movimiento"); self.ent_titulo.setToolTip("Nombre con que se ve en el expediente")
         
         btn_guardar = QPushButton("Guardar")
         estilos.variante(btn_guardar, "primario")
@@ -195,7 +197,7 @@ class EditorProfesional(QMainWindow):
 
     def _finalizar_guardado(self, html_content):
         fecha = self.ent_fecha.text()
-        titulo = self.ent_titulo.text()
+        titulo = self.ent_titulo.text().strip() or "Escrito"
         origen = self.cmb_origen.currentText()
         
         if html_content is None:
@@ -208,7 +210,7 @@ class EditorProfesional(QMainWindow):
             conn.execute("UPDATE movimientos SET fecha=?, titulo=?, contenido=?, origen=? WHERE id=?", 
                          (fecha, titulo, html_content, origen, self.id_mov))
         else:
-            conn.execute("INSERT INTO movimientos (id_exp, fecha, hora, titulo, contenido, origen) VALUES (?,?,'00:00',?,?,?)", 
+            conn.execute("INSERT INTO movimientos (id_exp, fecha, hora, titulo, contenido, origen, tipo) VALUES (?,?,'00:00',?,?,?,'escrito')",
                          (self.id_exp, fecha, titulo, html_content, origen))
         conn.commit()
         conn.close()

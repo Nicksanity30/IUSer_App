@@ -1,7 +1,8 @@
 import sys
 import os
+import html
 import logging
-from PyQt6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, 
+from PyQt6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QStackedWidget, QButtonGroup, QMenu, 
                              QPushButton, QLineEdit, QTreeWidget, QTreeWidgetItem, 
                              QLabel, QFrame, QSplitter, QDialog, QFormLayout, 
                              QComboBox, QTabWidget, QCalendarWidget, QScrollArea, 
@@ -14,85 +15,21 @@ from PyQt6.QtGui import QTextCharFormat, QFont, QColor, QAction, QDesktopService
 import base_datos
 import estilos
 import rutas
+import juzgados
 import generador_docx
 from folder_view import VentanaCarpeta
 from agenda_view import VentanaAgenda
+from dialogo_organismos import DialogoOrganismos
+from dialogo_movimiento import DialogoColores
+from inicio_view import PanelInicio
+from widgets import CalendarioAnilladoWidget, etiqueta_estado, separador
 from datetime import datetime
 
 # Los colores viven en estilos.py (paleta C: celeste y gris perla)
 
 # === BASE DE DATOS JUDICIAL INTEGRADA (NEUQUÉN) ===
-ESTRUCTURA_JUDICIAL = {
-    "NEUQUÉN": {
-        "CÁMARAS DE APELACIONES": [
-            "CÁMARA DE APELACIONES EN LO CIVIL, COMERCIAL, LABORAL, DE MINERÍA Y FAMILIA - SALA I",
-            "CÁMARA DE APELACIONES EN LO CIVIL, COMERCIAL, LABORAL, DE MINERÍA Y FAMILIA - SALA II",
-            "CÁMARA DE APELACIONES EN LO CIVIL, COMERCIAL, LABORAL, DE MINERÍA Y FAMILIA - SALA III"
-        ],
-        "JUZGADOS CIVILES, COMERCIALES Y DE MINERÍA": [
-            "JUZGADO CIVIL, COMERCIAL Y DE MINERÍA N° 1",
-            "JUZGADO CIVIL, COMERCIAL Y DE MINERÍA N° 2",
-            "JUZGADO CIVIL, COMERCIAL Y DE MINERÍA N° 3",
-            "JUZGADO CIVIL, COMERCIAL Y DE MINERÍA N° 4",
-            "JUZGADO CIVIL, COMERCIAL Y DE MINERÍA N° 5",
-            "JUZGADO CIVIL, COMERCIAL Y DE MINERÍA N° 6"
-        ],
-        "JUZGADOS DE JUICIOS EJECUTIVOS": [
-            "JUZGADO EN LO SUCESORIO Y DE JUICIOS EJECUTIVOS N° 1",
-            "JUZGADO EN LO SUCESORIO Y DE JUICIOS EJECUTIVOS N° 2",
-            "JUZGADO EN LO SUCESORIO Y DE JUICIOS EJECUTIVOS N° 3"
-        ],
-        "JUZGADOS LABORALES": [
-            "JUZGADO LABORAL N° 1", "JUZGADO LABORAL N° 2", "JUZGADO LABORAL N° 3", "JUZGADO LABORAL N° 4"
-        ],
-        "JUZGADOS DE FAMILIA": [
-            "JUZGADO DE FAMILIA N° 1", "JUZGADO DE FAMILIA N° 2", "JUZGADO DE FAMILIA N° 3", 
-            "JUZGADO DE FAMILIA N° 4", "JUZGADO DE FAMILIA N° 5", "JUZGADO DE FAMILIA N° 6"
-        ],
-        "JUZGADOS PROCESAL ADMINISTRATIVOS": [
-            "JUZGADO PROCESAL ADMINISTRATIVO N° 1", "JUZGADO PROCESAL ADMINISTRATIVO N° 2"
-        ]
-    },
-    "CUTRAL CO": {
-        "CÁMARAS DE APELACIONES": ["CÁMARA DE APELACIONES EN LO CIVIL, COMERCIAL, LABORAL, DE MINERÍA Y FAMILIA"],
-        "JUZGADOS CIVILES, COMERCIALES, LABORALES, DE MINERÍA Y FAMILIA": [
-            "JUZGADO CIVIL, COMERCIAL, LABORAL, DE MINERÍA Y FAMILIA N° 1",
-            "JUZGADO CIVIL, COMERCIAL, LABORAL, DE MINERÍA Y FAMILIA N° 2"
-        ],
-        "JUZGADOS DE FAMILIA": ["JUZGADO DE FAMILIA N° 1"]
-    },
-    "ZAPALA": {
-        "CÁMARAS DE APELACIONES": ["CÁMARA DE APELACIONES EN LO CIVIL, COMERCIAL, LABORAL, DE MINERÍA Y FAMILIA"],
-        "JUZGADOS CIVILES, COMERCIALES, LABORALES, DE MINERÍA Y FAMILIA": [
-            "JUZGADO CIVIL, COMERCIAL, LABORAL Y DE MINERÍA N° 1",
-            "JUZGADO CIVIL, COMERCIAL, LABORAL Y DE MINERÍA N° 2"
-        ],
-        "JUZGADOS DE FAMILIA": ["JUZGADO DE FAMILIA N° 1"]
-    },
-    "SAN MARTÍN DE LOS ANDES": {
-        "CÁMARAS DE APELACIONES": ["CÁMARA DE APELACIONES CIVIL, COMERCIAL, LABORAL, DE MINERÍA Y FAMILIA"],
-        "JUZGADOS CIVILES, COMERCIALES, LABORALES, DE MINERÍA Y FAMILIA": [
-            "JUZGADO CIVIL, COMERCIAL, LABORAL Y DE MINERÍA N° 1"
-        ],
-        "JUZGADOS DE FAMILIA": ["JUZGADO DE FAMILIA N° 1"]
-    },
-    "JUNÍN DE LOS ANDES": {
-        "JUZGADOS CIVILES, COMERCIALES, LABORALES, DE MINERÍA Y FAMILIA": ["JUZGADO CIVIL, COMERCIAL, LABORAL Y DE MINERÍA N° 1"],
-        "JUZGADOS DE FAMILIA": ["JUZGADO DE FAMILIA N° 1"]
-    },
-    "VILLA LA ANGOSTURA": {
-        "JUZGADOS MULTIFUEROS": ["JUZGADO CIVIL, COMERCIAL, LABORAL Y DE FAMILIA N° 1"]
-    },
-    "CHOS MALAL": {
-        "CÁMARAS DE APELACIONES": ["CÁMARA DE APELACIONES CIVIL, COMERCIAL, LABORAL, DE MINERÍA Y FAMILIA"],
-        "JUZGADOS CIVILES, COMERCIALES, LABORALES, DE MINERÍA Y FAMILIA": ["JUZGADO CIVIL, COMERCIAL, LABORAL Y DE MINERÍA N° 1"],
-        "JUZGADOS DE FAMILIA": ["JUZGADO DE FAMILIA N° 1"]
-    },
-    "RINCÓN DE LOS SAUCES": {
-        "JUZGADOS MULTIFUEROS": ["JUZGADO CIVIL, COMERCIAL, LABORAL Y DE FAMILIA N° 1"]
-    },
-    "OTRO (Completar manualmente)": {}
-}
+# Organismos precargados desde la Guía Judicial oficial (assets/juzgados.json)
+ESTRUCTURA_JUDICIAL = juzgados.estructura()
 
 # === VENTANA: CONFIGURACIÓN DE USUARIO ===
 class VentanaPerfil(QDialog):
@@ -213,47 +150,6 @@ class VentanaConfigEnlaces(QDialog):
         self.accept()
 
 # === WIDGET: CALENDARIO CON REMARCO Y ANILLADO ===
-class CalendarioAnilladoWidget(QFrame):
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self.setFrameShape(QFrame.Shape.NoFrame)
-        self.setObjectName("tarjeta")
-
-        sombra = QGraphicsDropShadowEffect(self)
-        sombra.setBlurRadius(14)
-        sombra.setXOffset(0)
-        sombra.setYOffset(3)
-        sombra.setColor(QColor(44, 71, 102, 35))
-        self.setGraphicsEffect(sombra)
-
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(5, 20, 5, 5) 
-        layout.setSpacing(0)
-
-        self.calendar = QCalendarWidget(self)
-        self.calendar.setGridVisible(False)
-        self.calendar.setVerticalHeaderFormat(QCalendarWidget.VerticalHeaderFormat.NoVerticalHeader)
-        # encabezado de días (lu, ma, mi...) en gris suave
-        formato_dias = QTextCharFormat()
-        formato_dias.setForeground(QColor(estilos.TEXTO_SUAVE))
-        formato_dias.setFontWeight(QFont.Weight.DemiBold)
-        self.calendar.setHeaderTextFormat(formato_dias)
-        layout.addWidget(self.calendar)
-
-
-    def paintEvent(self, event):
-        super().paintEvent(event)
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        pen = QPen(QColor(estilos.CELESTE_MEDIO), 1.2)
-        painter.setPen(pen)
-        ancho = self.width()
-        for x in range(18, ancho - 15, 22):
-            painter.setBrush(QColor(estilos.CELESTE_SUAVE))
-            painter.drawRoundedRect(x, 2, 6, 18, 3, 3)
-            painter.setBrush(QColor(estilos.AZUL_OSCURO))
-            painter.drawEllipse(x + 1, 14, 4, 4)
-
 # === VENTANA PRINCIPAL ===
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -275,22 +171,173 @@ class MainWindow(QMainWindow):
         self.agenda_abierta = None
         self.item_previo_con_botones = None
 
-        self.crear_menu_superior()
+        # Sin barra de menús: todo se navega desde el menú lateral
+        self.setMenuBar(None)
 
         self.central_widget = QWidget()
         self.central_widget.setObjectName("fondo")
         self.setCentralWidget(self.central_widget)
         self.layout_principal = QHBoxLayout(self.central_widget)
-        self.layout_principal.setContentsMargins(15, 15, 15, 15)
+        self.layout_principal.setContentsMargins(0, 0, 0, 0)
+        self.layout_principal.setSpacing(0)
 
-        self.splitter = QSplitter(Qt.Orientation.Horizontal)
-        self.layout_principal.addWidget(self.splitter)
+        self.paginas = QStackedWidget()
+        self.indice_pagina = {}
+        self.construir_barra_lateral()
+        self.layout_principal.addWidget(self.paginas, 1)
 
-        self.setup_panel_izquierdo()
+        # Páginas
+        self.panel_inicio = PanelInicio(abrir_expediente=self.abrir_carpeta_por_id, ir_a=self.ir_a,
+                                        nuevo_expediente=self.formulario_expediente,
+                                        configurar_accesos=self.abrir_config_enlaces)
+        self._agregar_pagina("inicio", self.panel_inicio)
+
         self.setup_panel_derecho()
+        self._agregar_pagina("expedientes", self.panel_der)
+
+        self.agenda_abierta = VentanaAgenda(callback_abrir_carpeta=self.abrir_carpeta_por_id, embebida=True)
+        self._agregar_pagina("agenda", self.agenda_abierta)
+
+        self.guia = DialogoOrganismos(embebido=True)
+        self._agregar_pagina("guia", self.guia)
+
+        for clave, titulo, texto in [
+            ("clientes", "Clientes", "Una ficha por cliente vinculada a todas sus causas, con datos de contacto, "
+                                     "documentación y su cuenta corriente de honorarios y gastos."),
+            ("plazos", "Calculadora de plazos", "Cálculo de vencimientos en días hábiles, con feriados, ferias judiciales "
+                                                "y plazo de gracia, que se agregan solos a la agenda."),
+            ("honorarios", "Honorarios y liquidaciones", "Cobros, gastos adelantados, recibos y planillas de capital "
+                                                         "más intereses listas para el escrito."),
+        ]:
+            self._agregar_pagina(clave, self._pagina_proximamente(titulo, texto))
+
         self.actualizar_lista()
-        
+        self.ir_a("inicio")
         self.verificar_alertas_hoy()
+
+    # ==========================================
+    # NAVEGACIÓN
+    # ==========================================
+    def construir_barra_lateral(self):
+        barra = QFrame()
+        barra.setObjectName("barraLateral")
+        barra.setFixedWidth(200)
+        lay = QVBoxLayout(barra)
+        lay.setContentsMargins(12, 16, 12, 14)
+        lay.setSpacing(2)
+
+        logo = QLabel("IUSer")
+        estilos.rol(logo, "logo")
+        logo.setContentsMargins(8, 0, 0, 14)
+        lay.addWidget(logo)
+
+        self.grupo_nav = QButtonGroup(self)
+        self.grupo_nav.setExclusive(True)
+        self.botones_nav = {}
+
+        def boton(clave, texto, ayuda, pronto=False, checkable=True, accion=None):
+            b = QPushButton(texto + ("   · pronto" if pronto else ""))
+            b.setCheckable(checkable)
+            b.setToolTip(ayuda)
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            if pronto:
+                b.setProperty("pronto", "true")
+            estilos.variante(b, "nav")
+            if checkable:
+                self.grupo_nav.addButton(b)
+                self.botones_nav[clave] = b
+                b.clicked.connect(lambda _=False, c=clave: self.ir_a(c))
+            elif accion:
+                b.clicked.connect(accion)
+            lay.addWidget(b)
+            return b
+
+        boton("inicio", "Inicio", "Panorama del día: vencimientos, causas recientes y agenda")
+        boton("expedientes", "Expedientes", "Listado completo de causas y carpetas abiertas")
+        boton("agenda", "Agenda", "Calendario, tareas y vencimientos")
+        boton("plantillas", "Plantillas", "Abrir la carpeta de plantillas Word para editarlas o agregar nuevas",
+              checkable=False, accion=lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(rutas.CARPETA_PLANTILLAS_WORD)))
+        boton("guia", "Guía judicial", "Domicilios, teléfonos y correos de los organismos judiciales de Neuquén")
+
+        lay.addSpacing(10)
+        lay.addWidget(separador())
+        lay.addSpacing(10)
+        boton("clientes", "Clientes", "Próximamente", pronto=True)
+        boton("plazos", "Plazos", "Próximamente: calculadora de plazos procesales", pronto=True)
+        boton("honorarios", "Honorarios", "Próximamente", pronto=True)
+        lay.addStretch()
+
+        lay.addWidget(separador())
+        lay.addSpacing(6)
+        self.btn_config = QPushButton("Configuración")
+        self.btn_config.setToolTip("Perfil y membrete, accesos rápidos, colores y carpetas")
+        estilos.variante(self.btn_config, "nav")
+        self.btn_config.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_config.clicked.connect(self.mostrar_menu_configuracion)
+        lay.addWidget(self.btn_config)
+
+        perfil = base_datos.obtener_perfil()
+        nombre = (perfil.get("nombre") or "").strip()
+        self.lbl_usuario = QLabel(nombre or "Completá tu perfil")
+        estilos.rol(self.lbl_usuario, "ayuda")
+        self.lbl_usuario.setContentsMargins(12, 4, 0, 0)
+        self.lbl_usuario.setWordWrap(True)
+        lay.addWidget(self.lbl_usuario)
+
+        self.layout_principal.addWidget(barra)
+
+    def _agregar_pagina(self, clave, widget):
+        contenedor = widget
+        if clave not in ("inicio",):
+            # margen uniforme alrededor de cada página
+            contenedor = QWidget()
+            contenedor.setObjectName("pagina")
+            l = QVBoxLayout(contenedor)
+            l.setContentsMargins(18, 16, 18, 16)
+            l.addWidget(widget)
+        self.indice_pagina[clave] = self.paginas.addWidget(contenedor)
+
+    def _pagina_proximamente(self, titulo, texto):
+        w = QWidget()
+        l = QVBoxLayout(w)
+        l.setContentsMargins(40, 40, 40, 40)
+        lbl_t = QLabel(titulo)
+        estilos.rol(lbl_t, "display")
+        lbl_x = QLabel(texto + "\n\nEstá en la hoja de ruta de IUSer.")
+        lbl_x.setWordWrap(True)
+        estilos.rol(lbl_x, "subtitulo")
+        l.addWidget(lbl_t)
+        l.addWidget(lbl_x)
+        l.addStretch()
+        return w
+
+    def ir_a(self, clave):
+        if clave not in self.indice_pagina:
+            return
+        if clave == "inicio":
+            self.panel_inicio.refrescar()
+        elif clave == "agenda":
+            self.agenda_abierta.refrescar_tareas()
+            self.agenda_abierta.cargar_expedientes_combo()
+        self.paginas.setCurrentIndex(self.indice_pagina[clave])
+        if clave in self.botones_nav:
+            self.botones_nav[clave].setChecked(True)
+
+    def mostrar_menu_configuracion(self):
+        menu = QMenu(self)
+        menu.addAction("Mi perfil y membrete...", self.abrir_perfil)
+        menu.addAction("Accesos rápidos...", self.abrir_config_enlaces)
+        menu.addAction("Colores del expediente...", lambda: DialogoColores(self).exec())
+        menu.addSeparator()
+        for texto, carpeta in [("Carpeta de plantillas Word", rutas.CARPETA_PLANTILLAS_WORD),
+                               ("Carpeta de expedientes", rutas.CARPETA_EXPEDIENTES),
+                               ("Copias de seguridad", rutas.CARPETA_BACKUPS)]:
+            menu.addAction(texto, lambda c=carpeta: QDesktopServices.openUrl(QUrl.fromLocalFile(c)))
+        menu.addSeparator()
+        menu.addAction("Acerca de IUSer", lambda: QMessageBox.about(
+            self, "IUSer", f"IUSer {QApplication.applicationVersion()}\nGestión jurídica local.\n\n"
+                           f"Datos: {rutas.DATOS}\nDocumentos: {rutas.DOCUMENTOS}"))
+        menu.exec(self.btn_config.mapToGlobal(self.btn_config.rect().topRight()))
 
     # --- DISCLAIMER AL CERRAR EL PROGRAMA ---
     def closeEvent(self, event):
@@ -307,57 +354,35 @@ class MainWindow(QMainWindow):
 
     def inicializar_enlaces_por_defecto(self):
         if not self.settings.contains("web1_nom"):
-            self.settings.setValue("web1_nom", "🏛️ Consulta Web (Jus Neuquén)")
+            self.settings.setValue("web1_nom", "Poder Judicial de Neuquén")
             self.settings.setValue("web1_url", "https://www.jusneuquen.gov.ar/")
-            self.settings.setValue("web2_nom", "⚖️ DEXTRA / Ingresos")
+            self.settings.setValue("web2_nom", "DEXTRA")
             self.settings.setValue("web2_url", "https://dextra.jusneuquen.gov.ar/")
             self.settings.setValue("web3_nom", "AFIP")
             self.settings.setValue("web3_url", "https://www.afip.gob.ar/")
             self.settings.setValue("web4_nom", "Boletín Oficial")
             self.settings.setValue("web4_url", "https://www.boletinoficial.gob.ar/")
             
-            self.settings.setValue("cod1_nom", "CPCC\nNeuquén")
+            self.settings.setValue("cod1_nom", "CPCyC Neuquén")
             self.settings.setValue("cod1_url", "http://biblioteca.jusneuquen.gov.ar/")
-            self.settings.setValue("cod2_nom", "Código\nCivil y Com.")
+            self.settings.setValue("cod2_nom", "Código Civil y Comercial")
             self.settings.setValue("cod2_url", "http://servicios.infoleg.gob.ar/infolegInternet/anexos/235000-239999/235975/norma.htm")
-            self.settings.setValue("cod3_nom", "Código\nFiscal")
+            self.settings.setValue("cod3_nom", "Código Fiscal")
             self.settings.setValue("cod3_url", "https://dprneuquen.gob.ar/")
-            self.settings.setValue("cod4_nom", "Const.\nNacional")
+            self.settings.setValue("cod4_nom", "Constitución Nacional")
             self.settings.setValue("cod4_url", "http://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/804/norma.htm")
-
-    def crear_menu_superior(self):
-        barra_menu = self.menuBar()
-        
-        menu_perfil = barra_menu.addMenu("👤 Mi Perfil")
-        act_configurar = QAction("⚙️ Configurar Datos y Membrete...", self)
-        act_configurar.triggered.connect(self.abrir_perfil)
-        menu_perfil.addAction(act_configurar)
-        
-        menu_herramientas = barra_menu.addMenu("🛠️ Herramientas Rápidas")
-        menu_herramientas.addAction(QAction("Calculadora de Plazos (Próximamente)", self))
-        for texto, carpeta, ayuda in [
-            ("📂 Plantillas Word...", rutas.CARPETA_PLANTILLAS_WORD, "Editar o agregar modelos de escritos en Word"),
-            ("📂 Carpeta de expedientes...", rutas.CARPETA_EXPEDIENTES, "Escritos Word generados, una carpeta por expediente"),
-            ("📂 Copias de seguridad...", rutas.CARPETA_BACKUPS, "Backups automáticos de la base de datos"),
-        ]:
-            act = QAction(texto, self)
-            act.setStatusTip(ayuda); act.setToolTip(ayuda)
-            act.triggered.connect(lambda _=False, c=carpeta: QDesktopServices.openUrl(QUrl.fromLocalFile(c)))
-            menu_herramientas.addAction(act)
-
-        menu_enlaces = barra_menu.addMenu("🔗 Accesos y Enlaces")
-        act_editar_enlaces = QAction("⚙️ Configurar Accesos Rápidos...", self)
-        act_editar_enlaces.triggered.connect(self.abrir_config_enlaces)
-        menu_enlaces.addAction(act_editar_enlaces)
 
     def abrir_perfil(self):
         dlg = VentanaPerfil(self)
-        dlg.exec()
+        if dlg.exec():
+            nombre = (base_datos.obtener_perfil().get("nombre") or "").strip()
+            self.lbl_usuario.setText(nombre or "Completá tu perfil")
+            self.panel_inicio.refrescar()
 
     def abrir_config_enlaces(self):
         dlg = VentanaConfigEnlaces(self)
         if dlg.exec():
-            self.actualizar_botones_enlaces()
+            self.panel_inicio.refrescar()
 
     def verificar_alertas_hoy(self):
         hoy_str = datetime.now().strftime("%d/%m/%Y")
@@ -378,108 +403,6 @@ class MainWindow(QMainWindow):
             texto_html += "</ul><br>Revisa 'Mi Agenda' para más detalles."
             msg.setText(texto_html)
             msg.exec()
-
-    def setup_panel_izquierdo(self):
-        self.panel_izq = QFrame()
-        self.panel_izq.setObjectName("panelLateral")
-        self.panel_izq.setFixedWidth(290)
-        layout = QVBoxLayout(self.panel_izq)
-        layout.setContentsMargins(12, 12, 12, 12)
-        layout.setSpacing(10)
-
-        self.widget_calendario = CalendarioAnilladoWidget()
-        self.mini_cal = self.widget_calendario.calendar
-        self.mini_cal.selectionChanged.connect(self.actualizar_mini_agenda)
-        layout.addWidget(self.widget_calendario)
-
-        lbl_agenda = QLabel("TAREAS DEL DÍA")
-        estilos.rol(lbl_agenda, "seccion")
-        layout.addWidget(lbl_agenda)
-
-        self.lista_tareas = QListWidget()
-        self.lista_tareas.setObjectName("postit")
-        self.lista_tareas.setFixedHeight(96)
-        self.lista_tareas.setToolTip("Tareas pendientes del día elegido en el calendario. Doble clic abre la agenda completa.")
-        
-        self.lista_tareas.doubleClicked.connect(self.abrir_agenda) 
-        layout.addWidget(self.lista_tareas)
-
-        btn_agenda = QPushButton("Abrir agenda completa")
-        btn_agenda.setToolTip("Ver, cargar y completar tareas y vencimientos")
-        estilos.variante(btn_agenda, "primario")
-        btn_agenda.clicked.connect(self.abrir_agenda)
-        layout.addWidget(btn_agenda)
-
-        linea = QFrame()
-        linea.setObjectName("separador")
-        linea.setFixedHeight(1)
-        layout.addWidget(linea)
-
-        self.contenedor_enlaces = QWidget()
-        self.layout_enlaces = QVBoxLayout(self.contenedor_enlaces)
-        self.layout_enlaces.setContentsMargins(0, 0, 0, 0)
-        self.layout_enlaces.setSpacing(5)
-        layout.addWidget(self.contenedor_enlaces)
-
-        self.actualizar_botones_enlaces()
-        
-        layout.addStretch()
-        self.actualizar_mini_agenda() 
-        self.splitter.addWidget(self.panel_izq)
-
-    def actualizar_botones_enlaces(self):
-        while self.layout_enlaces.count():
-            item = self.layout_enlaces.takeAt(0)
-            if item.widget(): item.widget().deleteLater()
-
-        lbl_links = QLabel("ACCESOS WEB")
-        estilos.rol(lbl_links, "seccion")
-        self.layout_enlaces.addWidget(lbl_links)
-
-        for i in range(1, 5):
-            nom = self.settings.value(f"web{i}_nom", f"Sitio {i}")
-            url = self.settings.value(f"web{i}_url", "https://")
-            btn = QPushButton(nom)
-            btn.setToolTip(f"Abrir {url} en el navegador")
-            estilos.variante(btn, "enlace")
-            btn.clicked.connect(lambda checked, u=url: QDesktopServices.openUrl(QUrl(u)))
-            self.layout_enlaces.addWidget(btn)
-
-        lbl_cod = QLabel("CÓDIGOS Y LEYES")
-        estilos.rol(lbl_cod, "seccion")
-        self.layout_enlaces.addWidget(lbl_cod)
-
-        grid_codigos = QGridLayout()
-        grid_codigos.setSpacing(4)
-        posiciones = [(0,0), (0,1), (1,0), (1,1)]
-        for i in range(1, 5):
-            nom = self.settings.value(f"cod{i}_nom", f"Cod {i}")
-            url = self.settings.value(f"cod{i}_url", "https://")
-            btn_cod = QPushButton(nom)
-            btn_cod.setMinimumHeight(48)
-            btn_cod.setToolTip(f"Abrir {url} en el navegador")
-            estilos.variante(btn_cod, "tile")
-            btn_cod.clicked.connect(lambda checked, u=url: QDesktopServices.openUrl(QUrl(u)))
-            row, col = posiciones[i-1]
-            grid_codigos.addWidget(btn_cod, row, col)
-
-        self.layout_enlaces.addLayout(grid_codigos)
-
-    def actualizar_mini_agenda(self):
-        self.lista_tareas.clear()
-        fecha_sel = self.mini_cal.selectedDate().toString("dd/MM/yyyy")
-        conn = base_datos.conectar()
-        try:
-            tareas = conn.execute("SELECT hora, descripcion FROM tareas WHERE fecha=? AND completada=0 ORDER BY hora", (fecha_sel,)).fetchall()
-            if not tareas:
-                self.lista_tareas.addItem("✅ Sin tareas pendientes.")
-            else:
-                for t in tareas:
-                    self.lista_tareas.addItem(f"⏰ {t[0]} hs - {t[1]}")
-        except:
-            self.lista_tareas.addItem("No hay datos de agenda.")
-        finally:
-            conn.close()
 
     def setup_panel_derecho(self):
         self.panel_der = QWidget()
@@ -518,15 +441,21 @@ class MainWindow(QMainWindow):
         estilos.rol(self.buscador, "buscador")
         self.buscador.textChanged.connect(self.actualizar_lista)
 
+        self.cmb_estado = QComboBox()
+        self.cmb_estado.addItems(["Todos los estados", "Activos (sin archivados)"] + estilos.ESTADOS)
+        self.cmb_estado.setToolTip("Filtrar el listado por estado del expediente")
+        self.cmb_estado.currentIndexChanged.connect(self.actualizar_lista)
+
         barra_sup.addWidget(self.buscador, 1)
+        barra_sup.addWidget(self.cmb_estado)
         barra_sup.addWidget(self.btn_borrar_lote)
         barra_sup.addWidget(self.btn_nuevo)
         layout_grilla.addLayout(barra_sup)
 
         self.tree = QTreeWidget()
         # --- 5 COLUMNAS: AHORA INCLUYE CHECKBOX ---
-        self.tree.setColumnCount(5) 
-        self.tree.setHeaderLabels(["", "N° de expediente", "Carátula", "", "ID"])
+        self.tree.setColumnCount(6)
+        self.tree.setHeaderLabels(["", "N° de expediente", "Carátula", "Estado", "", "ID"])
         self.tree.setRootIsDecorated(False)
         self.tree.setUniformRowHeights(True)
         self.tree.header().setStretchLastSection(False)
@@ -534,8 +463,9 @@ class MainWindow(QMainWindow):
         self.tree.setColumnWidth(0, 40)
         self.tree.setColumnWidth(1, 140)
         self.tree.setColumnWidth(2, 450)
-        self.tree.setColumnWidth(3, 80)
-        self.tree.hideColumn(4) 
+        self.tree.setColumnWidth(3, 130)
+        self.tree.setColumnWidth(4, 80)
+        self.tree.hideColumn(5)
         
         self.tree.setAlternatingRowColors(True)
         self.tree.itemDoubleClicked.connect(self.abrir_carpeta)
@@ -545,7 +475,7 @@ class MainWindow(QMainWindow):
 
         self.panel_inf = QFrame()
         self.panel_inf.setObjectName("tarjeta")
-        self.panel_inf.setFixedHeight(70)
+        self.panel_inf.setFixedHeight(84)
         layout_inf = QVBoxLayout(self.panel_inf)
         layout_inf.setContentsMargins(12, 8, 12, 8)
         self.lbl_previa = QLabel("Seleccione un expediente para ver detalles...")
@@ -555,7 +485,6 @@ class MainWindow(QMainWindow):
 
         self.tabs.addTab(self.tab_grilla, "Listado de causas")
         self.tabs.tabBar().setTabButton(0, QTabBar.ButtonPosition.RightSide, None)
-        self.splitter.addWidget(self.panel_der)
 
     def actualizar_lista(self):
         # Bloqueamos eventos visuales un instante para no colapsar la UI
@@ -565,34 +494,55 @@ class MainWindow(QMainWindow):
         self.tree.blockSignals(False)
         
         filtro = self.buscador.text().strip()
+        idx_estado = self.cmb_estado.currentIndex()
+        estado = None if idx_estado <= 0 else ("Activos" if idx_estado == 1 else self.cmb_estado.currentText())
+        con_vencimiento = base_datos.expedientes_con_vencimiento(3)
         # Consulta parametrizada: un apóstrofo en el buscador ya no rompe nada
-        for fila in base_datos.buscar_expedientes(filtro):
-            item = QTreeWidgetItem(["", str(fila[1] or ""), str(fila[2] or ""), "", str(fila[0])])
+        for fila in base_datos.buscar_expedientes(filtro, estado):
+            id_exp, nro, caratula, estado_exp = fila[0], fila[1], fila[2], fila[3]
+            visible = "Vence plazo" if id_exp in con_vencimiento else estado_exp
+            item = QTreeWidgetItem(["", str(nro or ""), str(caratula or ""), visible, "", str(id_exp)])
             item.setCheckState(0, Qt.CheckState.Unchecked) # Habilita la casilla
+            fondo, texto, _borde = estilos.color_estado(visible)
+            item.setForeground(3, QColor(texto))
+            if visible != "En trámite":
+                item.setBackground(3, QColor(fondo))
+            if visible == "Archivado":
+                for col in (1, 2):
+                    item.setForeground(col, QColor(estilos.TEXTO_DESHABILITADO))
+            item.setToolTip(3, "Hay un vencimiento en los próximos 3 días" if visible == "Vence plazo" else f"Estado: {visible}")
             self.tree.addTopLevelItem(item)
 
     def manejar_seleccion_cambiada(self):
         item = self.tree.currentItem()
         
         if self.item_previo_con_botones and self.item_previo_con_botones != item:
-            self.tree.removeItemWidget(self.item_previo_con_botones, 3)
+            self.tree.removeItemWidget(self.item_previo_con_botones, 4)
             self.item_previo_con_botones = None
             
         if not item:
             self.lbl_previa.setText("Seleccione un expediente para ver detalles...")
             return
 
-        id_exp = item.text(4)
+        id_exp = item.text(5)
         conn = base_datos.conectar()
-        res = conn.execute("SELECT caratula, juzgado FROM expedientes WHERE id=?", (id_exp,)).fetchone()
+        res = conn.execute("SELECT caratula, juzgado, COALESCE(estado,'En trámite'), proximo_paso FROM expedientes WHERE id=?", (id_exp,)).fetchone()
         conn.close()
         if res: 
-            juzgado_db = res[1]
+            juzgado_db = res[1] or ""
             if " | " in juzgado_db:
                 juz_mostrar = juzgado_db.replace(" | ", " - ")
             else:
                 juz_mostrar = juzgado_db
-            self.lbl_previa.setText(f"<b>EXPEDIENTE:</b> {res[0]}<br><b>JUZGADO:</b> {juz_mostrar}")
+            partes = [x.strip() for x in juzgado_db.split("|")]
+            org = juzgados.buscar(partes[-1], partes[0] if len(partes) > 1 else None)
+            contacto = ""
+            if org:
+                datos = " · ".join(x for x in (org.get("domicilio"), org.get("telefono"), org.get("email")) if x)
+                contacto = f"<br><span style='color:{estilos.TEXTO_SUAVE}'>{html.escape(datos)}</span>"
+            proximo = f" · <b>Próximo paso:</b> {html.escape(res[3])}" if res[3] else ""
+            self.lbl_previa.setText(f"<b>{html.escape(res[0] or '')}</b> &nbsp;<span style='color:{estilos.TEXTO_SUAVE}'>({html.escape(res[2])})</span>"
+                                    f"{proximo}<br>{html.escape(juz_mostrar or '')}{contacto}")
 
         container = QWidget()
         layout_btn = QHBoxLayout(container)
@@ -615,12 +565,12 @@ class MainWindow(QMainWindow):
         layout_btn.addWidget(btn_editar)
         layout_btn.addWidget(btn_borrar)
         
-        self.tree.setItemWidget(item, 3, container)
+        self.tree.setItemWidget(item, 4, container)
         self.item_previo_con_botones = item
 
     # --- LÓGICA ANTI-CRASH PARA BORRADO INDIVIDUAL ---
     def eliminar_expediente_seleccionado(self, item):
-        id_exp = item.text(4)
+        id_exp = item.text(5)
         caratula = item.text(2)
         
         confirmacion = QMessageBox.question(
@@ -672,7 +622,7 @@ class MainWindow(QMainWindow):
 
         if confirmacion == QMessageBox.StandardButton.Yes:
             for item in items_a_borrar:
-                id_exp = item.text(4)
+                id_exp = item.text(5)
                 base_datos.eliminar_expediente(id_exp)
                 
                 if str(id_exp) in self.carpetas_abiertas:
@@ -686,10 +636,11 @@ class MainWindow(QMainWindow):
             QTimer.singleShot(50, self.actualizar_lista)
 
     def abrir_carpeta(self, item, column):
-        self.abrir_carpeta_por_id(item.text(4))
+        self.abrir_carpeta_por_id(item.text(5))
 
     def abrir_carpeta_por_id(self, id_exp):
         id_exp = str(id_exp)
+        self.ir_a("expedientes")
         if id_exp in self.carpetas_abiertas:
             widget_carpeta = self.carpetas_abiertas[id_exp]
             idx = self.tabs.indexOf(widget_carpeta)
@@ -728,12 +679,10 @@ class MainWindow(QMainWindow):
         widget.deleteLater()
 
     def abrir_agenda(self):
-        if self.agenda_abierta is None: self.agenda_abierta = VentanaAgenda(callback_abrir_carpeta=self.abrir_carpeta_por_id)
-        self.agenda_abierta.show()
-        self.agenda_abierta.activateWindow()
+        self.ir_a("agenda")
 
     def editar_expediente_seleccionado(self, item):
-        id_exp = item.text(4)
+        id_exp = item.text(5)
         self.formulario_expediente(id_editar=id_exp)
 
     def formulario_expediente(self, id_editar=None):
@@ -790,6 +739,11 @@ class MainWindow(QMainWindow):
         actualizar_aplicacion()
 
         campos['responsable'] = QLineEdit(); campos['fecha_inicio'] = QLineEdit(); campos['monto_reclamo'] = QLineEdit()
+        campos['estado'] = QComboBox(); campos['estado'].addItems(estilos.ESTADOS)
+        campos['estado'].setToolTip("Etapa en la que está la causa. 'Vence plazo' no se elige: aparece solo cuando hay un vencimiento cercano en la agenda.")
+        campos['proximo_paso'] = QLineEdit()
+        campos['proximo_paso'].setPlaceholderText("Ej.: Pedir apertura a prueba / Reiterar oficio al Banco")
+        campos['proximo_paso'].setToolTip("Lo próximo que hay que hacer en esta causa. Se muestra en el inicio y en el listado.")
         
         form_gen.addRow("Carátula:", campos['caratula'])
         form_gen.addRow("Nro Expediente:", campos['nro_exp'])
@@ -797,6 +751,8 @@ class MainWindow(QMainWindow):
         form_gen.addRow("Aplicación / Fuero:", campos['aplicacion'])                   
         form_gen.addRow("Organismo Exacto:", campos['organismo'])
         form_gen.addRow("", campos['juzgado_manual']) 
+        form_gen.addRow("Estado:", campos['estado'])
+        form_gen.addRow("Próximo paso:", campos['proximo_paso'])
         form_gen.addRow("Responsable/Abogado:", campos['responsable'])
         form_gen.addRow("Fecha de Inicio:", campos['fecha_inicio'])
         form_gen.addRow("Monto de Reclamo ($):", campos['monto_reclamo'])
@@ -818,18 +774,28 @@ class MainWindow(QMainWindow):
 
         if id_editar:
             conn = base_datos.conectar()
-            exp = conn.execute("SELECT caratula, nro_exp, juzgado, responsable, act_nom, act_cuit, act_dom, act_loc, act_tel, act_mail, dem_nom, dem_cuit, dem_dom, dem_loc, dem_tel, dem_mail, monto_reclamo, fecha_inicio FROM expedientes WHERE id=?", (id_editar,)).fetchone()
+            exp = conn.execute("SELECT caratula, nro_exp, juzgado, responsable, act_nom, act_cuit, act_dom, act_loc, act_tel, act_mail, dem_nom, dem_cuit, dem_dom, dem_loc, dem_tel, dem_mail, monto_reclamo, fecha_inicio, estado, proximo_paso FROM expedientes WHERE id=?", (id_editar,)).fetchone()
             conn.close()
             if exp:
+                exp = tuple("" if x is None else str(x) for x in exp)  # setText(None) rompe en PyQt6
+                campos['estado'].setCurrentText(exp[18] or "En trámite")
+                campos['proximo_paso'].setText(exp[19])
                 campos['caratula'].setText(exp[0]); campos['nro_exp'].setText(exp[1])
                 
-                juzgado_db = exp[2]
+                juzgado_db = exp[2] or ""
                 if " | " in juzgado_db:
                     partes = juzgado_db.split(" | ")
-                    if len(partes) == 3 and partes[0] in ESTRUCTURA_JUDICIAL:
+                    existe = (len(partes) == 3 and partes[0] in ESTRUCTURA_JUDICIAL
+                              and partes[2] in ESTRUCTURA_JUDICIAL[partes[0]].get(partes[1], []))
+                    if existe:
                         campos['ciudad'].setCurrentText(partes[0])
                         campos['aplicacion'].setCurrentText(partes[1])
                         campos['organismo'].setCurrentText(partes[2])
+                    else:
+                        # organismo de una versión anterior de la lista: se conserva como texto
+                        campos['ciudad'].setCurrentText(juzgados.OTRO)
+                        campos['juzgado_manual'].setText(juzgado_db)
+                        campos['juzgado_manual'].setVisible(True)
                 else:
                     campos['ciudad'].setCurrentText("OTRO (Completar manualmente)")
                     campos['juzgado_manual'].setText(juzgado_db)
@@ -851,15 +817,16 @@ class MainWindow(QMainWindow):
                 juzgado_fuero = f"{campos['ciudad'].currentText()} | {campos['aplicacion'].currentText()} | {campos['organismo'].currentText()}"
             
             conn = base_datos.conectar(); cursor = conn.cursor()
-            valores = (campos['caratula'].text(), campos['nro_exp'].text(), juzgado_fuero, campos['responsable'].text(), campos['act_nom'].text(), campos['act_cuit'].text(), campos['act_dom'].text(), campos['act_loc'].text(), campos['act_tel'].text(), campos['act_mail'].text(), campos['dem_nom'].text(), campos['dem_cuit'].text(), campos['dem_dom'].text(), campos['dem_loc'].text(), campos['dem_tel'].text(), campos['dem_mail'].text(), campos['monto_reclamo'].text(), campos['fecha_inicio'].text())
+            valores = (campos['caratula'].text(), campos['nro_exp'].text(), juzgado_fuero, campos['responsable'].text(), campos['act_nom'].text(), campos['act_cuit'].text(), campos['act_dom'].text(), campos['act_loc'].text(), campos['act_tel'].text(), campos['act_mail'].text(), campos['dem_nom'].text(), campos['dem_cuit'].text(), campos['dem_dom'].text(), campos['dem_loc'].text(), campos['dem_tel'].text(), campos['dem_mail'].text(), campos['monto_reclamo'].text(), campos['fecha_inicio'].text(), campos['estado'].currentText(), campos['proximo_paso'].text().strip())
             
             if id_editar:
-                cursor.execute('''UPDATE expedientes SET caratula=?, nro_exp=?, juzgado=?, responsable=?, act_nom=?, act_cuit=?, act_dom=?, act_loc=?, act_tel=?, act_mail=?, dem_nom=?, dem_cuit=?, dem_dom=?, dem_loc=?, dem_tel=?, dem_mail=?, monto_reclamo=?, fecha_inicio=? WHERE id=?''', valores + (id_editar,))
+                cursor.execute('''UPDATE expedientes SET caratula=?, nro_exp=?, juzgado=?, responsable=?, act_nom=?, act_cuit=?, act_dom=?, act_loc=?, act_tel=?, act_mail=?, dem_nom=?, dem_cuit=?, dem_dom=?, dem_loc=?, dem_tel=?, dem_mail=?, monto_reclamo=?, fecha_inicio=?, estado=?, proximo_paso=? WHERE id=?''', valores + (id_editar,))
             else:
-                cursor.execute('''INSERT INTO expedientes (caratula, nro_exp, juzgado, responsable, act_nom, act_cuit, act_dom, act_loc, act_tel, act_mail, dem_nom, dem_cuit, dem_dom, dem_loc, dem_tel, dem_mail, monto_reclamo, fecha_inicio) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''', valores)
+                cursor.execute('''INSERT INTO expedientes (caratula, nro_exp, juzgado, responsable, act_nom, act_cuit, act_dom, act_loc, act_tel, act_mail, dem_nom, dem_cuit, dem_dom, dem_loc, dem_tel, dem_mail, monto_reclamo, fecha_inicio, estado, proximo_paso) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''', valores)
             
             conn.commit(); conn.close()
             self.actualizar_lista()
+            self.panel_inicio.refrescar()
             dlg.accept()
 
         btn_guardar.clicked.connect(guardar)

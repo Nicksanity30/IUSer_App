@@ -134,10 +134,26 @@ def _migracion_2_escritos_word(conn):
     _agregar_columna(conn, "movimientos", "archivo", "TEXT")
 
 
+def _migracion_3_tipos_de_movimiento(conn):
+    """Cada movimiento tiene un tipo: escrito (editor interno), word, nota o adjunto."""
+    _agregar_columna(conn, "movimientos", "tipo", "TEXT")
+    conn.execute("UPDATE movimientos SET tipo='word' WHERE tipo IS NULL AND archivo IS NOT NULL AND archivo <> ''")
+    conn.execute("UPDATE movimientos SET tipo='escrito' WHERE tipo IS NULL")
+
+
+def _migracion_4_estado_expediente(conn):
+    """Estado procesal del expediente y un 'próximo paso' escrito por el abogado."""
+    _agregar_columna(conn, "expedientes", "estado", "TEXT DEFAULT 'En trámite'")
+    _agregar_columna(conn, "expedientes", "proximo_paso", "TEXT")
+    conn.execute("UPDATE expedientes SET estado='En trámite' WHERE estado IS NULL OR estado=''")
+
+
 MIGRACIONES = [
     _migracion_1_estructura_inicial,
     _migracion_2_escritos_word,
-    # _migracion_3_lo_que_sigue,
+    _migracion_3_tipos_de_movimiento,
+    _migracion_4_estado_expediente,
+    # _migracion_5_lo_que_sigue,
 ]
 
 
@@ -195,16 +211,23 @@ def eliminar_expediente(id_exp):
         conn.close()
 
 
-def buscar_expedientes(filtro=""):
+def buscar_expedientes(filtro="", estado=None):
+    """Devuelve (id, nro_exp, caratula, estado, juzgado) filtrando por texto y/o estado."""
+    condiciones, params = [], []
+    if filtro:
+        patron = f"%{filtro}%"
+        condiciones.append("(caratula LIKE ? OR nro_exp LIKE ? OR act_nom LIKE ? OR dem_nom LIKE ? OR juzgado LIKE ?)")
+        params += [patron] * 5
+    if estado == "Activos":
+        condiciones.append("COALESCE(estado,'En trámite') <> 'Archivado'")
+    elif estado:
+        condiciones.append("COALESCE(estado,'En trámite') = ?")
+        params.append(estado)
+    where = ("WHERE " + " AND ".join(condiciones)) if condiciones else ""
     conn = conectar()
     try:
-        if filtro:
-            patron = f"%{filtro}%"
-            return conn.execute(
-                "SELECT id, nro_exp, caratula FROM expedientes "
-                "WHERE caratula LIKE ? OR nro_exp LIKE ? OR act_nom LIKE ? OR dem_nom LIKE ? "
-                "ORDER BY id DESC", (patron, patron, patron, patron)).fetchall()
-        return conn.execute("SELECT id, nro_exp, caratula FROM expedientes ORDER BY id DESC").fetchall()
+        return conn.execute(f"SELECT id, nro_exp, caratula, COALESCE(estado,'En trámite'), juzgado "
+                            f"FROM expedientes {where} ORDER BY id DESC", params).fetchall()
     finally:
         conn.close()
 
@@ -220,6 +243,72 @@ def obtener_perfil():
     if not fila:
         return dict.fromkeys(claves, "") | {"usar_membrete": 1, "posicion": "Derecha"}
     return {k: (v if v is not None else "") for k, v in zip(claves, fila)}
+
+
+# ==========================================
+# PANTALLA DE INICIO
+# ==========================================
+def _fecha(ddmmaaaa):
+    try:
+        return datetime.strptime(ddmmaaaa or "", "%d/%m/%Y").date()
+    except ValueError:
+        return None
+
+
+def tareas_entre(desde, hasta, incluir_cumplidas=True):
+    """Tareas entre dos fechas (date), con la carátula del expediente vinculado. Ordenadas por fecha y hora."""
+    conn = conectar()
+    try:
+        filas = conn.execute(
+            "SELECT t.id, t.fecha, t.hora, t.descripcion, t.completada, t.id_exp, e.caratula "
+            "FROM tareas t LEFT JOIN expedientes e ON e.id = t.id_exp").fetchall()
+    finally:
+        conn.close()
+    salida = []
+    for f in filas:
+        d = _fecha(f[1])
+        if d and desde <= d <= hasta and (incluir_cumplidas or not f[4]):
+            salida.append({"id": f[0], "fecha": f[1], "dia": d, "hora": f[2] or "", "descripcion": f[3] or "",
+                           "completada": bool(f[4]), "id_exp": f[5], "caratula": f[6] or ""})
+    return sorted(salida, key=lambda t: (t["dia"], t["hora"]))
+
+
+def expedientes_con_vencimiento(dias=3):
+    """ids de expedientes con una tarea pendiente desde hoy hasta dentro de `dias` días."""
+    from datetime import date, timedelta
+    hoy = date.today()
+    return {t["id_exp"] for t in tareas_entre(hoy, hoy + timedelta(days=dias), incluir_cumplidas=False) if t["id_exp"]}
+
+
+def resumen_inicio():
+    from datetime import date, timedelta
+    hoy = date.today()
+    conn = conectar()
+    try:
+        activos = conn.execute("SELECT count(*) FROM expedientes WHERE COALESCE(estado,'En trámite') <> 'Archivado'").fetchone()[0]
+        en_audiencia = conn.execute("SELECT count(*) FROM expedientes WHERE estado='Audiencia'").fetchone()[0]
+    finally:
+        conn.close()
+    semana = tareas_entre(hoy, hoy + timedelta(days=6), incluir_cumplidas=False)
+    mes = tareas_entre(hoy, hoy + timedelta(days=30), incluir_cumplidas=False)
+    audiencias = [t for t in mes if "audiencia" in t["descripcion"].lower()]
+    atrasadas = tareas_entre(date(2000, 1, 1), hoy - timedelta(days=1), incluir_cumplidas=False)
+    return {"activos": activos, "vencen_semana": len(semana),
+            "audiencias": max(len(audiencias), en_audiencia),
+            "pendientes": len(mes), "atrasadas": len(atrasadas)}
+
+
+def causas_recientes(limite=8):
+    """Expedientes con actividad más reciente (último movimiento cargado o expediente nuevo)."""
+    conn = conectar()
+    try:
+        return conn.execute(
+            "SELECT e.id, e.nro_exp, e.caratula, COALESCE(e.estado,'En trámite'), e.juzgado, e.proximo_paso "
+            "FROM expedientes e LEFT JOIN movimientos m ON m.id_exp = e.id "
+            "WHERE COALESCE(e.estado,'En trámite') <> 'Archivado' "
+            "GROUP BY e.id ORDER BY MAX(COALESCE(m.id, 0)) DESC, e.id DESC LIMIT ?", (limite,)).fetchall()
+    finally:
+        conn.close()
 
 
 def obtener_contexto(id_exp=None):
@@ -245,6 +334,13 @@ def obtener_contexto(id_exp=None):
                 ctx["juzgado_nombre"] = partes[-1]
                 if len(partes) > 1:
                     ctx["juzgado_localidad"] = partes[0]
+                # datos de contacto desde la guía de organismos precargada
+                import juzgados
+                org = juzgados.buscar(ctx["juzgado_nombre"], ctx.get("juzgado_localidad"))
+                if org:
+                    for clave in ("domicilio", "telefono", "email"):
+                        if org.get(clave):
+                            ctx[f"juzgado_{clave}"] = org[clave]
     perfil = obtener_perfil()
     for clave in ("nombre", "matricula", "telefono", "email", "domicilio"):
         if perfil.get(clave):
@@ -252,16 +348,70 @@ def obtener_contexto(id_exp=None):
     return ctx
 
 
-def registrar_escrito_word(id_exp, titulo, ruta_archivo, origen="Actor/a"):
+# ==========================================
+# MOVIMIENTOS DEL EXPEDIENTE
+# tipo: 'escrito' (editor interno) | 'word' | 'nota' | 'adjunto'
+# ==========================================
+_ORDEN_FECHA = "substr(fecha,7,4) || substr(fecha,4,2) || substr(fecha,1,2)"
+
+
+def crear_movimiento(id_exp, tipo, titulo, origen, fecha=None, contenido="", archivo=None):
     ahora = datetime.now()
     conn = conectar()
     try:
-        conn.execute("INSERT INTO movimientos (id_exp, fecha, hora, titulo, contenido, origen, archivo) "
-                     "VALUES (?, ?, ?, ?, '', ?, ?)",
-                     (id_exp, ahora.strftime("%d/%m/%Y"), ahora.strftime("%H:%M"), titulo, origen, ruta_archivo))
+        cur = conn.execute(
+            "INSERT INTO movimientos (id_exp, fecha, hora, titulo, contenido, origen, archivo, tipo) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (id_exp, fecha or ahora.strftime("%d/%m/%Y"), ahora.strftime("%H:%M"), titulo,
+             contenido or "", origen, archivo, tipo))
+        conn.commit()
+        return cur.lastrowid
+    finally:
+        conn.close()
+
+
+def registrar_escrito_word(id_exp, titulo, ruta_archivo, origen="Actor/a"):
+    return crear_movimiento(id_exp, "word", titulo, origen, archivo=ruta_archivo)
+
+
+def obtener_movimiento(id_mov):
+    conn = conectar()
+    try:
+        fila = conn.execute("SELECT id, id_exp, fecha, hora, titulo, contenido, origen, resaltado, archivo, tipo "
+                            "FROM movimientos WHERE id=?", (id_mov,)).fetchone()
+    finally:
+        conn.close()
+    if not fila:
+        return None
+    claves = ["id", "id_exp", "fecha", "hora", "titulo", "contenido", "origen", "resaltado", "archivo", "tipo"]
+    return dict(zip(claves, fila))
+
+
+def actualizar_movimiento(id_mov, **campos):
+    permitidos = {"fecha", "titulo", "contenido", "origen", "archivo", "tipo", "resaltado"}
+    campos = {k: v for k, v in campos.items() if k in permitidos}
+    if not campos:
+        return
+    conn = conectar()
+    try:
+        asignaciones = ", ".join(f"{k}=?" for k in campos)
+        conn.execute(f"UPDATE movimientos SET {asignaciones} WHERE id=?", (*campos.values(), id_mov))
         conn.commit()
     finally:
         conn.close()
+
+
+def listar_movimientos(id_exp):
+    """Movimientos ordenados por fecha (los proveídos cargados después quedan en su lugar)."""
+    conn = conectar()
+    try:
+        filas = conn.execute(
+            f"SELECT id, fecha, origen, titulo, resaltado, archivo, tipo, contenido FROM movimientos "
+            f"WHERE id_exp=? ORDER BY {_ORDEN_FECHA} ASC, id ASC", (id_exp,)).fetchall()
+    finally:
+        conn.close()
+    claves = ["id", "fecha", "origen", "titulo", "resaltado", "archivo", "tipo", "contenido"]
+    return [dict(zip(claves, f)) for f in filas]
 
 
 iniciar_db()
